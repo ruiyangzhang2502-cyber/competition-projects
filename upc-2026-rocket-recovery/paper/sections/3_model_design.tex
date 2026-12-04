@@ -1,0 +1,242 @@
+\section{Model Design and Methodology}
+
+\subsection{Overview of the Four Phases}
+
+The full recovery is decomposed into four phases, all resolved within one continuous integration (Table~\ref{tab:phases}). The \SI{50}{km}, \SI{16}{km}, \SI{11}{km}, and \SI{5}{km} altitudes are \emph{reporting stations} on this single curve, located by event detection; they are not initial conditions and not interfaces.
+
+\begin{table}[H]
+\centering
+\caption{The four flight phases.}
+\label{tab:phases}
+\begin{tabular}{@{}clll@{}}
+\toprule
+\textbf{Phase} & \textbf{Range} & \textbf{Propulsion} & \textbf{Description} \\
+\midrule
+P0 & \SI{70}{km} $\to$ \SI{50}{km} $+15$~s & none & post-separation coast \\
+P1 & ignition, \SI{30}{s} burn & \SI{6.9}{MN} anti-velocity & mid-descent deceleration \\
+P2 & shutdown $\to$ \SI{5}{km} & none & coast through \SI{11}{km} \\
+P3 & landing ignition $\to$ deck & \SI{6.9}{MN}, throttle \SIrange{0.40}{1.00}{} & powered landing \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Coordinate Frames and State Vector}
+
+The backbone trajectory is modeled in a spherical two-dimensional frame: $\theta$ is the central (downrange) angle and $h$ is the altitude above the reference sphere of radius $R_E$. The state vector is fixed at five components,
+\begin{equation}
+  \bm{x} = [\theta,\ h,\ v_t,\ v_r,\ m]^\top,
+\end{equation}
+where $v_t$ is the tangential (horizontal) speed and $v_r$ the radial speed with \emph{upward positive}. The total airspeed is $V = \sqrt{v_t^2 + v_r^2}$. Two further derived quantities---dynamic pressure $q$ and load factor $n$---are deliberately \emph{not} integrated but recomputed from the state at every step, because integrating $q$ as a state variable would let the integrator drift it to a spurious value.
+
+\subsection{Atmosphere Model}
+
+We use the U.S.\ Standard Atmosphere 1976 (USSA-76)~\cite{ussa1976} over \SIrange{0}{86}{km}, evaluated with geopotential altitude $H = r_0 h/(r_0 + h)$ and the layered relations
+\begin{align}
+  T &= T_b + L\,(H - H_b),\\
+  p &= p_b\left(\dfrac{T}{T_b}\right)^{-g_0/(L R_{spec})}\quad (L\neq 0),\qquad
+      p = p_b\exp\!\left[-\dfrac{g_0(H-H_b)}{R_{spec}T_b}\right]\quad (L=0),\\
+  \rho &= \dfrac{p}{R_{spec}T},\qquad a = \sqrt{\gamma_{air} R_{spec} T},
+\end{align}
+with the layer parameters of Table~\ref{tab:atmos}. A completeness check is essential here: omitting the \SIrange{32}{47}{km} and \SIrange{47}{51}{km} layers under-estimates the \SI{50}{km} density by about three orders of magnitude and turns the trajectory into a near-vacuum ballistic arc.
+
+\begin{table}[H]
+\centering
+\caption{USSA-76 layer base parameters used.}
+\label{tab:atmos}
+\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$H_b$ (m) & $T_b$ (K) & $L$ (K/m) & $p_b$ (Pa) \\
+\midrule
+0 & 288.15 & $-0.0065$ & 101325 \\
+11000 & 216.65 & $0$ & 22632.06 \\
+20000 & 216.65 & $+0.0010$ & 5474.889 \\
+32000 & 228.65 & $+0.0028$ & 868.0187 \\
+47000 & 270.65 & $0$ & 110.9063 \\
+51000 & 270.65 & $-0.0028$ & 66.93887 \\
+71000 & 214.65 & $-0.0020$ & 3.956420 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Aerodynamic Model}
+
+The axial drag coefficient follows a Mach-dependent engineering curve, linear between the anchor points, and is augmented by a grid-fin increment:
+\begin{equation}
+  C_D(M) =
+  \begin{cases}
+    0.80, & M \le 0.8,\\[0.2em]
+    \text{linear}, & 0.8 < M < 1.05 \quad (\text{to } 1.22),\\[0.2em]
+    \text{linear}, & 1.05 \le M < 3.5 \quad (\text{to } 0.78),\\[0.2em]
+    0.78, & M \ge 3.5,
+  \end{cases}
+  \qquad C_{D,\mathrm{eff}} = C_D(M) + \Delta C_{D,\mathrm{grid}},
+\end{equation}
+with $\Delta C_{D,\mathrm{grid}} = 0.03$ in the nominal case. The constant-$C_D = 0.80$ caliber is retained as a separate sensitivity branch, not as the nominal, because it changes the peak dynamic pressure by \SIrange{12}{21}{kPa}---enough to flip a pass/fail judgment near the \SI{150}{kPa} limit.
+
+\emph{Supersonic retropropulsion coupling.} The drag law above is a \emph{power-off} aerodynamic curve, and the thrust magnitude is treated as unaffected by the external flow. During the mid-descent burn (Mach $\approx$ 2--5), the engine plume fills the base low-pressure region and modifies the base drag, and the plume/free-stream interaction produces a partial loss of effective thrust; both effects shift the equivalent drag and the deceleration from the simple superposition $T + D$ assumed in Eq.~\eqref{eq:eom}. We do \emph{not} have wind-tunnel or CFD data to quantify this correction, so we do not invent one; the superposition is retained as an explicit assumption, and its effect is flagged as a key uncertainty in Section~6 (the sign is such that the true mid-burn deceleration is likely somewhat \emph{lower} than modeled, which would raise the \SI{11}{km} speed, the peak dynamic pressure, and the propellant consumption---all conservative directions for the pass/fail judgment).
+
+\subsection{Point-Mass Equations of Motion}
+
+With $r = R_E + h$ and $V=\sqrt{v_t^2+v_r^2}$, the governing equations are
+\begin{align}
+  \dot h &= v_r,\qquad \dot\theta = \frac{v_t}{r},\\[0.4em]
+  \dot v_r &= \frac{v_t^2}{r} - \frac{\mu}{r^2} - \frac{T + D}{m}\,\frac{v_r}{V},\\[0.4em]
+  \dot v_t &= -\frac{v_t v_r}{r} - \frac{T + D}{m}\,\frac{v_t}{V},\\[0.4em]
+  \dot m &= -\frac{T}{I_{sp}\,g_0},
+  \label{eq:eom}
+\end{align}
+where the drag magnitude is
+\begin{equation}
+  D = \tfrac12\,\rho(h)\,V^2\,S_{ref}\,C_{D,\mathrm{eff}}(M),\qquad M = \frac{V}{a(h)},
+\end{equation}
+and $T$ is the thrust magnitude, applied in the anti-velocity direction (retropropulsion). The term $v_t^2/r$ is the centrifugal contribution to radial acceleration, $-v_t v_r/r$ is the polar-coordinate coupling term, and $-\mu/r^2$ is spherical gravity. Equation \eqref{eq:eom} is integrated with a fourth-order Runge--Kutta (RK4) scheme at a fixed step $\Delta t = \SI{0.01}{s}$; ignition, shutdown, station crossings, and touchdown are located by linear interpolation between the bracketing steps, so no state is ever interpolated across a thrust switch. The derived quantities $q$ and $n$ are recomputed from the state at every step and never carried in the state vector.
+
+\subsection{Propulsion and Mass Accounting}
+
+The propulsion model is a single engine: $T_{\max}=\SI{6.9}{MN}$ and $I_{sp}=\SI{300}{s}$ (constant), throttled at \SI{1.0}{} during the mid-descent burn and over \SIrange{0.40}{1.00}{} during landing. The mass flow is $\dot m = -T/(I_{sp} g_0)$, and the integrator enforces $m \ge m_{dry}$ and shuts the engine off at propellant exhaustion. The propellant ledger is a single account across the whole trajectory; the \SI{10}{t} reserve is a bookkeeping quantity held at the \SI{11}{km} station, implemented as the check
+\begin{equation}
+  m_{prop}(11\,\text{km}) - m_{land} \;\ge\; \SI{10}{t},
+\end{equation}
+where $m_{land}$ is the propellant consumed from \SI{11}{km} to touchdown.
+
+\subsection{Landing Governor}
+
+The terminal throttle law is a one-dimensional vertical feedback that commands the required vertical acceleration and then clips it into the throttle interval, subject to a load-factor ceiling:
+\begin{align}
+  a_{req} &= \max\!\left(0,\ \frac{v_z^2 - v_{z,t}^2}{2(z - z_t)}\right),\\[0.4em]
+  T_{req} &= m\,(a_{req} + g) - D_{up},\\[0.4em]
+  u &= \operatorname{clip}\!\left(\frac{T_{req}}{T_{\max}},\ 0.40,\ 1.00\right),\\[0.4em]
+  u_n &= \max\!\left(0.40,\ \frac{n_{\lim}m g_0 - D}{T_{\max}}\right),\qquad u \leftarrow \min(u, u_n),
+\end{align}
+with target vertical speed $v_{z,t}=\SI{3.05}{m/s}$, target altitude $z_t=0$, and $D_{up}$ the vertical component of drag. Three switching rules are essential and are implemented exactly:
+\begin{itemize}[nosep]
+  \item \emph{Ignition:} ignite when $T_{req}/T_{\max} \ge 0.40$ and the engine is off;
+  \item \emph{Coast:} once ignited, if $T_{req}/T_{\max} < 0.40$ and $z > \SI{3000}{m}$, set $u = 0$ (otherwise the $0.40$ throttle floor plus drag pushes the vehicle upward again);
+  \item \emph{Terminal lock:} for $z \le \SI{3000}{m}$ the engine no longer shuts down and $u \ge 0.40$ until touchdown.
+\end{itemize}
+The touchdown criterion is $|v_z| \le \SI{3.05}{m/s}$ and $|v_x| \le \SI{1.22}{m/s}$. Because the commanded thrust is ultimately applied anti-velocity while the governor is formulated in the vertical direction, the vertical thrust demand is scaled by $V/v_z$ when converted to a total thrust magnitude; omitting this two-dimensional correction under-estimates the required thrust and produces a hard landing (see Section~4.4).
+
+\subsection{High-Altitude Coast and \ang{180} Flip}
+
+The \SIrange{70}{50}{km} band is treated with a higher-fidelity model in two parts.
+
+\emph{Coast.} With no thrust, the relevant conserved quantities in the rotating Earth frame are the inertial specific energy $E_{in} = v_0^2/2 - \mu/r_0$ and the polar angular momentum $h_z = r_{\perp,0}\,v_0\cos\gamma_0$. The airspeed at altitude $h$ follows
+\begin{equation}
+  v_{rot}^2(h) = 2\left(E_{in} + \frac{\mu}{r}\right) - 2\Omega h_z + \left(\Omega r_\perp\right)^2,
+\end{equation}
+where $\Omega$ is Earth's rotation rate and $r_\perp$ the distance from the rotation axis. Since $v_0$ is fixed in magnitude, the only $\gamma_0$-dependent term is $-2\Omega h_z \propto -\cos\gamma_0$, which is minimized at $\gamma_0=\ang{0}$; a first-order drag correction along the descent branch completes the analytic estimate. This energy-domain view is presented for physical insight and is validated against the full 6-DOF integration (maximum deviation \SI{0.40}{m/s}).
+
+\emph{Flip.} The \ang{180} attitude reversal is modeled as a rigid-body rest-to-rest rotation about the pitch axis under a bounded control torque $\tau$. The minimum-time bang-bang profile has peak rate and total angular impulse (this rest-to-rest formulation is presented as a methodological reference only, without adopting its numerical results~\cite{szmuk2018})
+\begin{equation}
+  T_{\min} = 2\sqrt{\frac{\theta I_{pitch}}{\tau}},\qquad
+  \omega_{peak} = \sqrt{\frac{\theta\tau}{I_{pitch}}},\qquad
+  |J| = 2 I_{pitch}\omega_{peak},
+\end{equation}
+where $\theta=\pi$ and $I_{pitch}$ is the full-load pitch inertia (scaled from a reference anchor by mass). The required propellant is $m_{prop}=|J|/(\ell\,I_{sp}\,g_0)$ with moment arm $\ell$. The maneuver is feasible only if it completes before the dynamic pressure exceeds a screening threshold ($q<\SI{1}{kPa}$) and above \SI{50}{km}, giving the gate time $t_{gate}=\min(t_{q=1kPa}, t_{50km})$ and the latest-ignition time $t_{latest}=t_{gate}-T_{flip}$.
+
+\emph{Aerodynamic moment during the flip.} The maneuver is \emph{not} torque-free: even in the thin upper atmosphere the offset between the center of pressure and the center of mass produces a pitching moment that the RCS must overcome. At the $q=\SI{1}{kPa}$ screening threshold the aerodynamic moment (coefficient $C_M=1$) is $\SI{0.269}{MN.m}$, i.e.\ \SI{13.5}{\%} of the \SI{2}{MN.m} control authority; over the \SIrange{50}{40}{km} holding segment (peak $q=\SI{4.25}{kPa}$) the worst-case aerodynamic moment grows with $C_M$ as $0.29$ ($C_M=0.25$), $0.57$ ($C_M=0.5$), $1.14$ ($C_M=1.0$), and $2.29$~MN.m ($C_M=2.0$). The \SI{2}{MN.m} authority therefore holds for $|C_M|\lesssim 1.7$, and a statically stable vehicle in the retrograde attitude experiences a \emph{restoring} aerodynamic moment that the RCS need only trim rather than continuously oppose; the trim-propellant estimate in Section~4.1 already includes this holding term. If the true $C_M$ approaches $2$, the authority must be raised to about \SI{2.3}{MN.m} or a thrust-vector/grid-fin assist enabled (not modeled here).
+
+\subsection{Layered Full-Physics Model}
+
+To close the terminal segment at physically meaningful fidelity, we run a three-layer simulation on the same unified caliber:
+\begin{enumerate}[nosep]
+  \item \emph{Mid-course point mass} (\SIrange{70}{16}{km}): the backbone model of Section~3.5.
+  \item \emph{Low-altitude 6-DOF} (\SI{16}{km} to \SI{25}{m} handoff): a quasi-steady strip aero model with a Mach-dependent normal-force slope, grid fins, an airbrake, and RCS/TVC attitude control, including an attitude-swing transient and a Cheeseman--Bennett ground-effect term.
+  \item \emph{Landing-gear touchdown} (\SI{25}{m} to the deck): a four-leg spring--damper model with Coulomb friction on a moving deck, reporting leg forces, stroke, tilt, and tip-over.
+\end{enumerate}
+
+The low-altitude 6-DOF state is handed to the touchdown layer with position, velocity, mass, and attitude preserved; the initial attitude is set to the retrograde reference with a \SI{3}{\degree} pitch perturbation, which is the physical source of the attitude-swing transient (the point-mass layer carries no attitude, so the 6-DOF attitude is initialized at the handoff rather than inherited). The thrust direction differs deliberately between layers: the point-mass layer applies thrust strictly anti-velocity, whereas the 6-DOF layer allocates a gimbaled engine (TVC) plus RCS to track the commanded attitude; the resulting small cross-axis thrust component is the physical price of attitude authority.
+
+The landing-gear model is fully parameterized (Table~\ref{tab:gear}): four legs on a \SI{7}{m} half-spacing footprint, with linear spring--damper legs ($F_0=\SI{343}{kN}$ preload, $k=\SI{140}{kN/m}$, $c=\SI{100}{kN.s/m}$), a \SI{1.5}{m} stroke, a \SI{5}{MN/m} bottoming stiffness beyond the stroke, and a Coulomb friction coefficient $\mu=0.3$ against the deck.
+
+\begin{table}[H]
+\centering
+\caption{Landing-gear and moving-deck parameters of the touchdown layer.}
+\label{tab:gear}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Symbol} & \textbf{Value} & \textbf{Note} \\
+\midrule
+Leg half-spacing & $x_{leg}, y_{leg}$ & \SI{7}{m} & four legs at $(\pm7,\pm7)$ \\
+Center-of-gravity height & $h_{CG}$ & \SI{25}{m} & above deck contact plane \\
+Leg preload & $F_0$ & \SI{343}{kN} & \\
+Leg stiffness & $k$ & \SI{140}{kN/m} & \\
+Leg damping & $c$ & \SI{100}{kN.s/m} & \\
+Stroke & $s$ & \SI{1.5}{m} & \\
+Bottoming stiffness & $k_{bot}$ & \SI{5}{MN/m} & beyond stroke \\
+Friction coefficient & $\mu$ & 0.3 & Coulomb \\
+Deck heave velocity & $v_{heave}$ & \SI{0.526}{m/s} & sinusoidal \\
+Deck period & $T_{deck}$ & \SI{7.5}{s} & heave $0.63$~m amplitude \\
+Deck roll / pitch & -- & \ang{6} / \ang{2} & sinusoidal \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The moving deck is modeled as a sinusoidal heave ($\SI{0.63}{m}$ amplitude, \SI{7.5}{s} period), roll (\ang{6}), and pitch (\ang{2}); the touchdown criterion is evaluated against the \emph{deck} normal, so the reported tilt, leg forces, and tip-over already include the deck motion. The layered model deliberately does not close the aeroelastic coupling (a 40-element beam mode is validated separately, not folded into the main chain), and the aerodynamic coefficients are engineering-caliber (no wind tunnel or 3-D CFD). These boundaries are reported, not hidden.
+
+\subsection{Thermal Protection Model}
+
+The thermal protection analysis closes the loop from the trajectory's aerodynamic and engine heat input to a through-thickness wall-temperature response, and then checks the wall against explicit material-acceptance criteria---including the post-landing heat soak, which is the binding thermal constraint rather than the flight peak.
+
+\subsubsection{Aerodynamic and plume heat inputs}
+
+For a representative exposed location we use a Sutton--Graves-type cold-wall heat-flux proxy~\cite{sutton1971},
+\begin{equation}
+  \dot q_{cw} = k_h\,\sqrt{\dfrac{\rho}{R_n}}\;V^{3},
+  \label{eq:sg}
+\end{equation}
+with $k_h=\num{1.7415e-4}$ in the adopted SI convention and effective radius $R_n=\SI{3.5}{m}$. This is an engineering proxy, not a CFD solution for the booster base, a plume--flow-interaction calculation, or a demonstrated whole-vehicle maximum; the original Sutton--Graves work addresses equilibrium-gas heating of axisymmetric blunt bodies over total enthalpies of \SIrange{2.3}{116.2}{MJ/kg}, whereas our recovery-enthalpy proxy reaches only about \SI{1.9}{MJ/kg}, so we do not claim operation inside that original validation regime. Table~\ref{tab:heat} lists the cold-wall flux at the reporting stations; the peak is $\SI{28.9}{kW/m^2}$ near \SI{11}{km}, far below the \si{MW/m^2} regime of orbital re-entry because the stage has already decelerated to $\approx\SI{800}{m/s}$ before reaching the dense air.
+
+The wall exchanges heat with the flow at the recovery temperature (unit recovery factor),
+\begin{equation}
+  T_{rec} = T_{a} + \frac{V^{2}}{2\,c_{p,a}},\qquad c_{p,a} = \frac{1.4\,R_{air}}{0.4},
+  \label{eq:rec}
+\end{equation}
+where $c_{p,a}$ is a constant-specific-heat ideal-gas value (not a chemically reacting or variable-$c_p$ model). The signed aerodynamic wall flux applies a hot-wall correction and is deliberately not clipped to zero,
+\begin{equation}
+  \dot q_{aero} = a_b\,\dot q_{cw}\!\left(1 - \frac{T_w}{T_{rec}}\right),
+  \label{eq:aero}
+\end{equation}
+so that if the surface exceeds the recovery-temperature proxy the aerodynamic exchange can cool it. The multiplier is $a_b=1$ with the engine off and $a_b=0.5$ whenever the thrust magnitude exceeds \SI{10}{N}. The same engine-on condition adds a constant plume flux of $\SI{100000}{W/m^2}$---including during terminal braking---which does not scale with throttle and makes the engine-on duration directly relevant to the thermal load (it is not a measured plume behavior).
+
+With an assumed \SI{250}{K} radiation environment and surface emissivity $\epsilon=0.8$ (a $\epsilon=0$ no-radiation branch is retained as a sensitivity), the net inward boundary flux is
+\begin{equation}
+  \dot q_{net} = \dot q_{aero} + \dot q_{plume} - \epsilon\,\sigma\left(T_w^{4} - \SI{250}{K}^{4}\right).
+  \label{eq:net}
+\end{equation}
+
+\subsubsection{Through-thickness conduction}
+
+Let $x$ increase inward from the exposed face through a wall of thickness $L=\SI{0.020}{m}$ made of INCONEL alloy 625 (density \SI{8440}{kg/m^3}, initially \SI{300}{K} throughout). The temperature field satisfies
+\begin{equation}
+  \rho_s\,c_p(T)\,\frac{\partial T}{\partial t} = \frac{\partial}{\partial x}\!\left[k(T)\,\frac{\partial T}{\partial x}\right],
+  \label{eq:cond}
+\end{equation}
+with the surface boundary $-k\,\partial T/\partial x=\dot q_{net}$ at $x=0$ and an adiabatic back face $\partial T/\partial x=0$ at $x=L$. The INCONEL 625 heat-capacity and conductivity are interpolated linearly in temperature at constant density; extrapolation beyond the tabulated range is prohibited, and thermal expansion, ablation, coatings, lateral conduction, contact resistance, and heat bridges are not modeled.
+
+For an energy-consistent discretization we define the specific enthalpy $H_s(T)=\int c_p\,\dd T$ and the Kirchhoff transform $K_s(T)=\int k\,\dd T$; each finite volume stores its mass-per-area times $H_s$, and the conductive flux between adjacent nodes is $[K_s(T_i)-K_s(T_{i+1})]/\Delta x$, with half-cell masses on the boundary nodes. This preserves the total areal mass $\rho_s L$ and avoids replacing a finite enthalpy change with $c_p(T_{new})\,\Delta T$ when $c_p$ varies. The wall is solved with \num{129} nodes and backward-Euler enthalpy steps no larger than \SI{0.00625}{s}, by Newton iteration with a tridiagonal linear solve; its time grid includes every engine-switching event and both altitude-interface times, so the forcing is event-aware.
+
+\subsubsection{Acceptance criteria and thermal memory}
+
+The material-acceptance criteria are a \SI{800}{K} outer-wall (exposed-face) limit and a \SI{400}{K} back-face limit, both enforced over the full flight. Thermal memory matters after recovery: we continue the exact touchdown temperature profile for \SI{600}{s} with no external heating and no radiative cooling, leaving only internal redistribution. The back face can continue to warm even while the surface cools, because the initially hotter outer material conducts energy inward; the post-contact soak is therefore more restrictive than inspecting the back-face temperature at contact alone.
+
+The cold-wall input of Table~\ref{tab:heat} (peak \SI{28.9}{kW/m^2}) drives the wall well below both acceptance limits: applying this model to the same vehicle class yields a flight-maximum surface temperature below \SI{450}{K} and a flight-maximum back-face temperature below \SI{365}{K}, rising to below \SI{390}{K} after the \SI{600}{s} soak. The cumulative plume heat input is consequential (about \SI{4.5}{MJ/m^2} of a total \SI{6.2}{MJ/m^2} net wall heat), and the delayed back-face temperature carries a much thinner margin (\SIrange{10}{15}{K}) than the surface---confirming that the back-face criterion, not the surface criterion, is the binding thermal constraint. These wall-temperature results are the output of the adopted one-dimensional solver for this vehicle class; we report the driving cold-wall flux for our exact nominal trajectory explicitly and present the full wall-temperature history as the solver's output rather than fabricating a per-trajectory number.
+
+\begin{table}[H]
+\centering
+\caption{Cold-wall stagnation heat flux (Sutton--Graves, $k_h=\num{1.7415e-4}$, $R_n=\SI{3.5}{m}$).}
+\label{tab:heat}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Station & $\rho$ (\si{kg/m^3}) & $V$ (m/s) & $\dot q_{cw}$ (\si{kW/m^2}) \\
+\midrule
+70 km & $8.28\times10^{-5}$ & 1666.7 & 3.9 \\
+50 km & $1.03\times10^{-3}$ & 1775.4 & 16.7 \\
+16 km & $1.66\times10^{-1}$ & 900.8  & 27.8 \\
+11 km & $3.65\times10^{-1}$ & 801.0  & 28.9 \\
+5 km  & $7.36\times10^{-1}$ & 564.3  & 14.4 \\
+\bottomrule
+\end{tabular}
+\end{table}

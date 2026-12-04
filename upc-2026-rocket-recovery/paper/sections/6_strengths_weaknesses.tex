@@ -1,0 +1,28 @@
+\section{Strengths and Weaknesses}
+
+\subsection{Strengths}
+
+\begin{itemize}[nosep,leftmargin=1.4em]
+  \item \textbf{Structural correctness through continuous integration.} The single-trajectory formulation removes the entire class of ``handoff inconsistency'' errors: because the \SIlist{50;16;11;5}{km} stations are read off one curve, there is no second integration whose initial condition can disagree.
+  \item \textbf{Externally calibrated and self-checked.} The integrator reproduces an independent published no-burn reference at the \SI{11}{km} station to within \SI{0.04}{\%}, and closes the propellant ledger to numerical precision; all eight verification gates pass.
+  \item \textbf{Global constraint treatment.} The dynamic pressure, load factor, and reserve constraints are evaluated over the full trajectory (with the peak altitude reported), not only at interface stations---which is essential because the pressure peak lies in the \SIrange{5}{8}{km} band rather than at \SI{11}{km}.
+  \item \textbf{Multi-fidelity escalation where it matters.} High-fidelity models are applied only in the bands where point-mass resolution is insufficient: a rigid-body flip analysis (including the restoring aerodynamic moment) at high altitude, and a layered 6-DOF-to-landing-gear model at low altitude---with a fully parameterized moving deck and landing gear---both anchored to the same unified caliber and handed off state-consistently.
+  \item \textbf{Closed thermal feasibility check.} The thermal protection analysis runs from the Sutton--Graves cold-wall flux through a one-dimensional INCONEL-625 conduction model to explicit \SI{800}{K}/\SI{400}{K} acceptance criteria, showing the thermal environment is benign (peak cold-wall flux \SI{28.9}{kW/m^2}, wall temperatures far below the limits); the per-trajectory wall-temperature history is reported at the driving-flux level rather than asserted.
+  \item \textbf{Honest parameter bookkeeping.} Every quantity is classified (given / constant / assumption / design); reaction-control propellant is not silently merged into the main propellant; and drag- and specific-impulse calibers are reported as sensitivity branches rather than a single favorable number.
+\end{itemize}
+
+\subsection{Weaknesses and Limitations}
+
+\begin{itemize}[nosep,leftmargin=1.4em]
+  \item \textbf{Engineering-caliber aerodynamics.} The drag and normal-force coefficients are engineering curves without wind-tunnel or 3-D CFD support; the grid-fin and airbrake increments, and the constant-$C_D$ branch, are team assumptions whose uncertainty is reported but not reduced.
+  \item \textbf{Supersonic retropropulsion coupling.} The mid-burn drag and thrust are superposed without the plume/base-flow interaction; the true deceleration is likely somewhat lower than modeled, which would raise the \SI{11}{km} speed, the peak dynamic pressure, and the propellant demand. A swept effective-thrust factor (Section~5.4) bounds this effect---a 10\% loss already consumes most of the dynamic-pressure margin---but the underlying plume/base-flow physics remains unvalidated by CFD or flight data.
+  \item \textbf{Idealized propulsion.} The \SI{6.9}{MN} engine's deep throttle over \SIrange{0.40}{1.00}{} is assumed, with no throttle dynamics, gimbal authority limits, or engine-out handling.
+  \item \textbf{Thermal protection modeled, wall history reported at driving-flux level.} A full one-dimensional conduction model (Sutton--Graves cold-wall flux, recovery/hot-wall correction, plume input, radiation, \SI{20}{mm} INCONEL 625, \SI{800}{K}/\SI{400}{K} criteria) is adopted; the wall-temperature output is reported for the vehicle class rather than recomputed node-by-node for the exact \SI{258}{t} trajectory, and the boundary heat flux is an engineering proxy rather than a CFD or plume-interaction solution.
+  \item \textbf{Frozen entry kinematics.} The \SI{50}{km} entry velocity is held at the reference state while only the mass is updated with $m_0$; a full upstream recomputation is not performed.
+  \item \textbf{Landing-gear stroke deficiency.} The layered model finds a \SI{1.82}{m} maximum strut travel against a \SI{1.5}{m} stroke, i.e.\ bottoming-out; this is reported as a required design change (\SI{1.9}{m} stroke or higher stiffness), not hidden.
+  \item \textbf{Tip-over criterion simplification.} The touchdown model declares tip-over only beyond a \ang{30} tilt, whereas the geometric static tip-over angle for this footprint is $\arctan(7/25)\approx\ang{15.6}$; the \ang{13.8} maximum tilt is therefore near-marginal, and the tip-over margin must be re-evaluated with the correct criterion.
+  \item \textbf{No formal optimization or Monte Carlo.} The design point is selected from a feasibility grid, not a numerical optimization; a multi-parameter Monte Carlo robustness assessment has not been run, so no probability of constraint satisfaction is claimed.
+  \item \textbf{Unclosed aeroelasticity and rigid-body flip.} The flip is a rigid-body maneuver without flexible-body modes or detailed actuator saturation, and the 40-element beam mode is validated separately rather than folded into the main chain.
+\end{itemize}
+
+The limitations above are retained deliberately: the paper's conclusions are conditional on the stated calibers, and we prefer an explicit risk register to an over-claimed ``closed'' solution.

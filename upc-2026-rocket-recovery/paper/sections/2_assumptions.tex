@@ -1,0 +1,62 @@
+\section{Assumptions and Justifications}
+
+We classify every quantity into one of four categories---\emph{given}, \emph{constant}, \emph{assumption}, and \emph{design}---so that no number is silently borrowed or conflated. The classification is summarized in Table~\ref{tab:assumptions}.
+
+\begin{table}[H]
+\centering
+\caption{Classification of model quantities. ``Assumption'' entries are team-caliber choices whose physical support is explicitly stated; none is presented as a problem-given fact.}
+\label{tab:assumptions}
+\small
+\begin{tabular}{@{}p{3.1cm}p{4.4cm}p{4.6cm}p{3.1cm}@{}}
+\toprule
+\textbf{Category} & \textbf{Quantity} & \textbf{Value} & \textbf{Justification} \\
+\midrule
+Given & separation altitude $h_0$ & \SI{70}{km} & problem statement \\
+Given & separation speed $V_0$ & \SI{1666.7}{m/s} & problem statement \\
+Given & dry mass $m_{dry}$ & \SI{130}{t} & problem statement \\
+Given & diameter $d$ / length $L$ & \SI{7.0}{m} / \SI{65.0}{m} & problem statement \\
+\midrule
+Constant & gravity & $\mu=\SI{3.986004418e14}{m^3.s^{-2}}$, $R_E=\SI{6371}{km}$ & standard \\
+Constant & reference area & $S_{ref}=\pi d^2/4=\SI{38.4845}{m^2}$ & geometry \\
+Constant & standard gravity & $g_0=\SI{9.80665}{m/s^2}$ & standard \\
+\midrule
+Assumption & atmosphere & U.S.\ Standard Atmosphere 1976 (\SIrange{0}{86}{km}) & single source \\
+Assumption & drag coefficient & $C_D(M)$: $0.80$ ($M\le0.8$), $1.22$ ($M=1.05$), $0.78$ ($M\ge3.5$), linear interpolation; grid-fin increment $\Delta C_{D,grid}=0.03$ & engineering curve, no CFD/wind tunnel \\
+Assumption & thrust direction & anti-velocity (retropropulsion) & matched to $T_{\max}$ \\
+Assumption & $I_{sp}$ & \SI{300}{s} constant & no ambient-pressure throttling model \\
+Assumption & entry kinematics at \SI{50}{km} & frozen at the reference state; only mass is updated with $m_0$ & flagged approximation \\
+Assumption & throttle range & \SIrange{0.40}{1.00}{} in the landing phase & deep-throttle assumed \\
+Assumption & thermal protection & cold-wall Sutton--Graves flux ($k_h=\num{1.7415e-4}$, $R_n=\SI{3.5}{m}$) + hot-wall recovery correction + \SI{100000}{W/m^2} plume flux + \SI{250}{K} radiation; 1-D conduction through \SI{20}{mm} INCONEL 625; criteria \SI{800}{K} surface / \SI{400}{K} back face & engineering proxy, not CFD/plume interaction \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Design Variables}
+
+The primary design variables are the propellant loading $m_{prop}$ (equivalently $m_0 = m_{dry}+m_{prop}$), the ignition delay $\tau_{ig}$ after the \SI{50}{km} crossing, the burn duration $\Delta t_b$, and the separation flight-path angle $\gamma_0$ used in the high-altitude coast analysis. The nominal point is $m_{prop}=\SI{128}{t}$ ($m_0=\SI{258}{t}$), $\tau_{ig}=\SI{15}{s}$, $\Delta t_b=\SI{30}{s}$, and $\gamma_0=\ang{0}$; the choice of these values is defended in Section~4 and probed by the sensitivity study of Section~5.
+
+\subsection{Coordinate Frame and Reference Speed}
+
+The backbone trajectory is integrated in a \emph{non-rotating} spherical frame: the state $[\theta,h,v_t,v_r,m]$ is defined relative to a fixed Earth-centered radius, gravity is the spherical term $-\mu/r^2$, and no Coriolis or centrifugal acceleration appears in the equations of motion. Correspondingly, the problem-given \SI{1666.7}{m/s} separation speed is interpreted as an \emph{inertial} speed and used directly as the initial condition; Earth's rotation is therefore neglected in the backbone model. This is a deliberate, self-consistent choice, and it is externally anchored: the benchmark gate reproduces the published \SI{11}{km} reference state to within \SI{0.04}{\%} under the same convention.
+
+The problem statement fixes only the speed \emph{magnitude}, not its reference frame, so this interpretation is an assumption rather than a given. The high-altitude coast analysis (Section~3.8) carries the rotating-frame (ECEF) Coriolis and centrifugal terms explicitly and treats the inertial/ground-relative interpretation as a sensitivity: interpreting \SI{1666.7}{m/s} as ground-relative instead of inertial shifts the \SI{40}{km} handoff speed by about \SI{360}{m/s} (from \SI{1457.7}{} to \SI{1817.8}{m/s} at $\gamma_0=\ang{0}$), i.e.\ by roughly the Earth's surface rotation speed of about \SI{465}{m/s} at the equator. This is a first-order effect on \emph{absolute} speeds and would shift the entry energy budget, but it does not change the \emph{structural} conclusions of this paper---the fuel-optimal separation angle remains $\gamma_0\approx\ang{0}$ and the flip remains feasible under either interpretation. We therefore state the convention explicitly and never mix the two calibers.
+
+\subsection{Propellant and Reaction-Control Mass Accounting}
+
+The mass ledger is a single account for the main LOX/CH$_4$ propellant. The reaction-control-system (RCS) propellant is accounted separately and is never treated as a free mass: cold-gas propellant is an independent consumable (its mass is a separate line item, not part of the \SI{128}{t} main propellant), whereas hot-gas propellant tapped from the main supply is \emph{debited} against the main propellant ledger. In the nominal design the recommended flip consumes only \SI{0.204}{t} of hot gas, which is small relative to the \SI{128}{t} main load but is nonetheless booked. The \SI{10}{t} reserve is defined as the propellant remaining at touchdown \emph{after} the landing burn (equivalently, the \SI{11}{km} propellant minus the landing demand minus the reserve), so it is available to absorb dispersions in the landing phase; its positivity under the sensitivity branches is reported explicitly.
+
+\subsection{The Dynamic-Pressure Constraint Is Global, Not Local}
+
+A recurring pitfall is to check the dynamic pressure only at an interface altitude. For this trajectory the peak dynamic pressure occurs in the \SIrange{5}{8}{km} band---not at the \SI{11}{km} handoff---because the density grows faster than the speed-squared decays across the unpowered \SIrange{11}{5}{km} coast. We therefore impose
+\begin{equation}
+  J_1:\quad \max_{t}\, q(t) \le \SI{150}{kPa},\qquad t \in [0,\ t_{td}],
+\end{equation}
+where $t_{td}$ is the touchdown time (the trajectory runs continuously from the \SI{70}{km} separation state at $t=0$ to deck contact). We report the peak value together with the altitude at which it occurs; a station-only check at \SI{11}{km} would under-report the peak by roughly \SI{10}{kPa}.
+
+\subsection{The Load-Factor Constraint}
+
+The specific force (load factor) is defined as
+\begin{equation}
+  n = \frac{|\bm{T} + \bm{D}|}{m\,g_0},
+\end{equation}
+and is constrained by $n \le 5\,g_0$. The \SI{6}{g_0} alternative is retained only as a secondary reporting caliber and never mixed into the primary conclusions.

@@ -1,0 +1,82 @@
+\section{Sensitivity Analysis}
+
+\subsection{Timing Grid Search}
+
+The two timing variables---ignition delay $\tau_{ig}$ and burn duration $\Delta t_b$---are evaluated over a $3\times3$ neighborhood of the nominal point (Table~\ref{tab:sweep}). Six of nine cases pass both constraints; the three failures bound the feasible region from opposite sides. A short delay combined with a short burn ($\tau_{ig}=\SI{10}{s}$, $\Delta t_b=\SI{28}{s}$) leaves too much speed at low altitude and drives the dynamic pressure to \SI{155.8}{kPa} (over limit); a long delay combined with a long burn ($\tau_{ig}=\SI{20}{s}$, $\Delta t_b\ge\SI{30}{s}$) shifts the burn toward denser air and drives the load factor above $5\,g_0$. The nominal point $(\SI{15}{s},\SI{30}{s})$ is the interior of the feasible band, with both margins healthy.
+
+This sweep is a systematic feasibility grid, not a formal trajectory optimization: the nominal point was selected as the interior of the feasible band with balanced $q$/$n$/propellant margins, and the engine thrust \SI{6.9}{MN} is a locked problem-level parameter rather than an optimized design variable. We make no claim of optimality; a formal minimum-propellant (or maximum-margin) trajectory using e.g.\ successive convexification~\cite{szmuk2018} is a natural extension that we flag but do not perform here.
+
+\begin{table}[H]
+\centering
+\caption{Timing sweep ($3\times3$ neighborhood). Margins in tonnes; ``pass'' means both $q$ and $n$ constraints hold.}
+\label{tab:sweep}
+\small
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$\tau_{ig}$ (s) & $\Delta t_b$ (s) & $q_{\max}$ (kPa) & $n_{\max}$ ($g_0$) & $V_{11}$ (m/s) & $m_{prop,11}$ (t) & margin (t) & pass \\
+\midrule
+10 & 28 & 155.8 & 4.83 & 883.7 & 61.72 & $+21.8$ & no ($q$) \\
+10 & 30 & 138.4 & 4.57 & 833.1 & 57.64 & $+19.2$ & yes \\
+10 & 32 & 120.2 & 4.24 & 775.1 & 52.95 & $+15.9$ & yes \\
+15 & 28 & 147.1 & 4.64 & 862.3 & 62.33 & $+22.8$ & yes \\
+\textbf{15} & \textbf{30} & \textbf{126.9} & \textbf{4.46} & \textbf{801.0} & \textbf{57.64} & \textbf{$+19.6$} & \textbf{yes} \\
+15 & 32 & 108.8 & 4.60 & 739.8 & 52.95 & $+16.2$ & yes \\
+20 & 28 & 134.1 & 4.86 & 827.2 & 62.33 & $+23.2$ & yes \\
+20 & 30 & 114.0 & 5.02 & 762.4 & 57.64 & $+19.9$ & no ($n$) \\
+20 & 32 & 95.8  & 5.13 & 696.6 & 52.95 & $+16.5$ & no ($n$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Drag-Coefficient Caliber}
+
+The choice of drag law alone moves the peak dynamic pressure by \SIrange{12}{21}{kPa}---enough to flip a pass/fail judgment near the limit. Under the constant-$C_D=0.80$ caliber the nominal case rises from \SI{126.9}{} to \SI{149.5}{kPa}, touching the \SI{150}{kPa} limit (Table~\ref{tab:sens}). We therefore report the Mach-dependent caliber as nominal and the constant caliber explicitly as a ``flip-risk'' branch, concluding that the design is viable \emph{conditional on} the drag caliber.
+
+\begin{table}[H]
+\centering
+\caption{Caliber sensitivity branches (same $(15,30)$ timing).}
+\label{tab:sens}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Branch & $q_{\max}$ (kPa) & $n_{\max}$ ($g_0$) & touchdown propellant (t) & landing margin (t) \\
+\midrule
+Nominal ($C_D(M)+\Delta C_{D,grid}$) & 126.9 & 4.46 & 29.55 & $+19.55$ \\
+$C_D = 0.8$ constant & 149.5 & 4.49 & 22.86 & $+12.86$ \\
+$I_{sp}=\SI{330}{s}$ & 134.1 & 4.45 & 36.78 & $+26.78$ \\
+$n_{\lim}=6\,g_0$ & 126.9 & 4.46 & 29.55 & $+19.55$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Specific Impulse and Load-Factor Ceiling}
+
+Raising $I_{sp}$ to \SI{330}{s} burns less mass in the same \SI{30}{s}, so the \SI{11}{km} speed is higher and the peak dynamic pressure rises to \SI{134.1}{kPa}; the landing margin, however, improves to \SI{+26.8}{t}. Because the load factor never binds in the nominal case ($n_{\max}=4.46<5\,g_0$), relaxing the ceiling to $6\,g_0$ has no effect---a \SI{6}{g} caliber is reported only for completeness and is not used in the primary conclusions.
+
+\subsection{Supersonic Retropropulsion Thrust-Loss Sweep}
+
+The superposition of thrust and power-off drag in Section~3.4 neglects supersonic retropropulsion coupling, whose direction (lower effective deceleration) we had flagged but not quantified. To bound it we introduce an effective-thrust factor $k_{thr}\in\{0.8,0.9,1.0\}$ that scales the thrust magnitude while holding the propellant mass flow unchanged (equivalently, the effective specific impulse scales with $k_{thr}$), and re-integrate the nominal trajectory for each value. Table~\ref{tab:srp} reports the result.
+
+\begin{table}[H]
+\centering
+\caption{Effective-thrust (SRP coupling) sweep. $k_{thr}<1$ models a thrust loss at unchanged mass flow.}
+\label{tab:srp}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+$k_{thr}$ & $q_{\max}$ (kPa) & $q$ peak (km) & $n_{\max}$ ($g_0$) & $V_{11}$ (m/s) & $m_{prop,11}$ (t) & land fuel (t) & margin (t) & pass \\
+\midrule
+1.0 & 126.9 & 7.94 & 4.46 & 801.0 & 57.64 & 28.09 & $+19.6$ & yes \\
+0.9 & 145.0 & 8.27 & 4.47 & 861.8 & 57.64 & 31.38 & $+16.3$ & yes \\
+0.8 & 140.9 & 8.61 & 4.26 & 855.8 & 51.80$^{*}$ & 33.24 & $+8.6$ & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A 10\% thrust loss raises the peak dynamic pressure from \SI{126.9}{} to \SI{145.0}{kPa}---the margin against \SI{150}{kPa} collapses from \SI{23}{} to \SI{5}{kPa}---and raises the \SI{11}{km} handoff speed to \SI{862}{m/s}. A 20\% loss ($k_{thr}=0.8$) triggers the landing governor to re-ignite immediately after mid-descent shutdown (the ignition criterion is $T_{req}/T_{\max}\ge0.40$, and a smaller effective $T_{\max}$ makes that threshold easier to reach), then coast, and re-ignite at the \SI{3}{km} terminal lock; the \SI{11}{km} station thus falls inside the early landing burn ($m_{prop,11}$ marked with $^{*}$), and the propellant margin drops to \SI{+8.6}{t}. All three values still pass every constraint, but the sweep shows the design is \emph{sensitive} to retropropulsion thrust loss in exactly the worst direction we identified: a modest 10\% loss already consumes most of the dynamic-pressure margin, so the nominal \SI{23}{kPa} margin should not be read as a hard guarantee until this coupling is characterized by CFD or flight data.
+
+\subsection{High-Altitude Mass and Drag Robustness}
+
+The high-altitude coast is insensitive to the propellant loading: sweeping the separation mass from \SI{230}{} to \SI{290}{t} changes the \SI{40}{km} handoff speed by at most \SI{2.0}{m/s} (\SI{0.14}{\%}) and the handoff angle by at most \ang{0.017}, because the drag loss in the thin upper atmosphere is only a few \si{m/s}. The coast is likewise insensitive to the drag and density uncertainty bands ($\pm18\%$ in $C_D$ and $\pm30\%$ in density each move $v_{40}$ by only \SIrange{1}{3}{m/s}); the dominant sensitivity is to the separation angle $\gamma_0$ itself ($\partial v_{40}/\partial\gamma_0$ up to \SI{5.25}{m/s/deg}), which is why $\gamma_0$ is parameterized rather than assumed.
+
+\subsection{Robustness Limits and Unmodeled Dispersions}
+
+The sensitivity study above is one-parameter-at-a-time. We have \emph{not} performed a multi-parameter Monte Carlo assessment, so we do not report a ``probability of satisfying all constraints.'' The most consequential unmodeled dispersions are: the separation speed and altitude errors, low-altitude wind shear, and deck-motion amplitude spread. (The supersonic-retropropulsion drag/thrust coupling is bounded one-parameter-at-a-time by the effective-thrust sweep of Section~5.4, but its underlying plume/base-flow physics remains unvalidated.) Each of these would feed a dispersion analysis through the continuous integrator; we flag them here as required future work rather than asserting a robustness level we have not computed. The structural claim we can make from the existing results is narrower and is stated as such: the nominal point sits in the interior of the feasible band with nonzero margins on all three active constraints, and the single-parameter branches that are most likely to flip the judgment---the drag caliber, the timing, and the retropropulsion thrust loss---have been explicitly bounded.

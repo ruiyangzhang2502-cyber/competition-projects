@@ -1,0 +1,123 @@
+\section{Core Code}
+
+The following excerpts are the executable core of the unified trajectory model (spherical 2-D point mass, RK4 integration, and the landing governor). They reproduce the reported numbers exactly. The complete runnable scripts (the unified point-mass integrator, the layered full-physics simulator, and the self-contained USSA-76 atmosphere module) are provided alongside the paper; every parameter in them reads from a single locked dictionary (SHA-256 pinned), so the results are reproducible from those files. The locked parameter set is summarized in Table~\ref{tab:lock}.
+
+\begin{table}[H]
+\centering
+\caption{Locked parameter set (single source of truth).}
+\label{tab:lock}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Group} & \textbf{Value} \\
+\midrule
+Mass & $m_{dry}=\SI{130}{t}$, $m_{prop}=\SI{128}{t}$, $m_0=\SI{258}{t}$ \\
+Geometry & $d=\SI{7}{m}$, $A_{ref}=\SI{38.4845}{m^2}$ \\
+Initial & $h_0=\SI{70}{km}$, $V_0=\SI{1666.7}{m/s}$, $\gamma_0=\ang{0}$ \\
+Drag & $C_D(M)$: $0.80/1.22/0.78$, $\Delta C_{D,grid}=0.03$ \\
+Propulsion & $T_{\max}=\SI{6.9}{MN}$, $I_{sp}=\SI{300}{s}$, throttle \SIrange{0.40}{1.00}{} \\
+Timing & $\tau_{ig}=\SI{15}{s}$, $\Delta t_b=\SI{30}{s}$ \\
+Constraints & $q\le\SI{150}{kPa}$, $n\le5\,g_0$, reserve \SI{10}{t} \\
+Touchdown & $|v_r|\le\SI{3.05}{m/s}$, $|v_t|\le\SI{1.22}{m/s}$ \\
+Thermal & $k_h=\num{1.7415e-4}$, $R_n=\SI{3.5}{m}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Drag law and environment}
+
+\begin{lstlisting}[language=Python]
+def cd_mach(M, lock):
+    m_peak = lock["cd_peak_mach"]       # 1.05
+    m_sup  = lock["cd_supersonic_mach"] # 3.5
+    c_sub  = lock["cd_subsonic"]        # 0.80
+    c_peak = lock["cd_peak"]            # 1.22
+    c_sup  = lock["cd_supersonic"]      # 0.78
+    if M <= 0.8:
+        return c_sub
+    if M <= m_peak:
+        return c_sub + (c_peak - c_sub) * (M - 0.8) / (m_peak - 0.8)
+    if M <= m_sup:
+        return c_peak + (c_sup - c_peak) * (M - m_peak) / (m_sup - m_peak)
+    return c_sup
+
+def env(y, lock, cd_const):
+    _, h, vt, vr, _ = y
+    r = lock["R_m"] + max(h, 0.0)
+    s = ussa.state(max(h, 0.0))        # USSA-1976
+    rho, a_snd = s.rho_kg_m3, s.a_m_s
+    U = math.hypot(vt, vr)
+    M = U / a_snd if a_snd > 0 else 0.0
+    cd = lock["cd_const"] if cd_const else cd_mach(M, lock) + lock["cd_grid_delta"]
+    q = 0.5 * rho * U * U
+    D = q * cd * lock["A_ref_m2"]
+    Dt = -D * vt / U if U > 1e-9 else 0.0
+    Dr = -D * vr / U if U > 1e-9 else 0.0
+    g = lock["mu_m3_s2"] / (r * r)
+    return {"rho": rho, "a_snd": a_snd, "U": U, "M": M, "cd": cd,
+            "q": q, "D": D, "Dt": Dt, "Dr": Dr, "g": g, "r": r}
+\end{lstlisting}
+
+\subsection{Equations of motion}
+
+\begin{lstlisting}[language=Python]
+def deriv(y, u, e, lock):
+    _, _, vt, vr, m = y
+    r, U = e["r"], e["U"]
+    T = u * lock["T_max_N"]
+    if T > 0 and m > lock["m_dry_kg"] and U > 1e-9:
+        Tt, Tr = -T * vt / U, -T * vr / U      # anti-velocity thrust
+        mdot = -T / (lock["Isp_s"] * lock["g0_m_s2"])
+    else:
+        Tt = Tr = 0.0
+        mdot = 0.0
+    Dt, Dr, D = e["Dt"], e["Dr"], e["D"]
+    g = e["g"]
+    dtheta = vt / r
+    dh     = vr
+    dvt    = (Tt + Dt) / m - vr * vt / r
+    dvr    = (Tr + Dr) / m - g + vt * vt / r
+    dm     = mdot
+    n      = (T + D) / (m * lock["g0_m_s2"])   # |T_vec + D_vec| = T + D
+    return [dtheta, dh, dvt, dvr, dm], {"T": T, "n": n, "mdot": mdot}
+
+def rk4_step(y, u, lock, cd_const, dt):
+    e1 = env(y, lock, cd_const)
+    k1, _ = deriv(y, u, e1, lock)
+    k2, _ = deriv(y + 0.5*dt*k1, u, env(y + 0.5*dt*k1, lock, cd_const), lock)
+    k3, _ = deriv(y + 0.5*dt*k2, u, env(y + 0.5*dt*k2, lock, cd_const), lock)
+    k4, _ = deriv(y + dt*k3, u, env(y + dt*k3, lock, cd_const), lock)
+    return y + (dt/6.0)*(k1 + 2*k2 + 2*k3 + k4), e1
+\end{lstlisting}
+
+\subsection{Landing governor}
+
+\begin{lstlisting}[language=Python]
+def governor(y, e, lock, ignited):
+    _, h, _, vr, m = y
+    vz = -vr                                  # downward speed (vr upward +)
+    vz_t = lock["vz_t_m_s"]                   # 3.05 m/s
+    g, D, Dr, U = e["g"], e["D"], e["Dr"], e["U"]
+    a_req = 0.0 if h <= 1e-9 else max(0.0, (vz*vz - vz_t*vz_t) / (2.0*h))
+    T_req_v = m*(a_req + g) - Dr              # required vertical thrust
+    u_ign = T_req_v / lock["T_max_N"]         # 1-D ignition/coast criterion
+    scale = U / vz if vz > 1e-9 else 1.0      # 2-D anti-velocity correction
+    u_raw = T_req_v * scale / lock["T_max_N"]
+    u_n   = max(lock["throttle_lo"],
+                (lock["n_lim_g0"]*m*lock["g0_m_s2"] - D) / lock["T_max_N"])
+    u_land = min(max(u_raw, lock["throttle_lo"]), lock["throttle_hi"])
+    u_land = min(u_land, u_n)
+    if h <= lock["coast_alt_m"]:              # terminal lock below 3 km
+        ignited = True
+    if not ignited:
+        if u_ign >= lock["throttle_lo"]:
+            ignited, u = True, u_land
+        else:
+            u = 0.0
+    else:
+        if u_ign < lock["throttle_lo"] and h > lock["coast_alt_m"]:
+            u = 0.0                           # coast (shutdown)
+        else:
+            u = u_land
+    return u, ignited, u_ign, T_req_v
+\end{lstlisting}

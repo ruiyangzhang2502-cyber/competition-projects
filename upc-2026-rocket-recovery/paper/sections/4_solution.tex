@@ -1,0 +1,165 @@
+\section{Solution and Results}
+
+\subsection{High-Altitude Coast and \ang{180} Flip}
+
+\subsubsection{Separation angle parameterization}
+
+Because the problem fixes only the speed \emph{magnitude} at separation, we parameterize the flight-path angle $\gamma_0$ and integrate the coast over $\gamma_0\in\{0,5,10,15,20,25,30,35\}\si{\degree}$. Table~\ref{tab:gamma} reports the \SI{40}{km} handoff state for a representative subset (the full \SI{2.5}{\degree} grid is available in the data files). The fuel-optimal point is $\gamma_0=\ang{0}$: the handoff speed is minimized at $v_{40}=\SI{1457.70}{m/s}$ with the shallowest entry angle $\gamma_{40}=\ang{-30.53}$.
+
+\begin{table}[H]
+\centering
+\caption{The \SI{40}{km} handoff state as a function of the separation flight-path angle $\gamma_0$.}
+\label{tab:gamma}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$\gamma_0$ (\si{\degree}) & $t_{40}$ (s) & $v_{40}$ (m/s) & $\gamma_{40}$ (\si{\degree}) & $q_{40}$ (kPa) & heat load (\si{MJ/m^2}) \\
+\midrule
+0  & 80.90  & 1457.70 & $-30.53$ & 4.245 & 0.417 \\
+10 & 118.38 & 1465.32 & $-32.87$ & 4.290 & 0.433 \\
+20 & 163.99 & 1487.56 & $-38.95$ & 4.421 & 0.372 \\
+30 & 211.89 & 1522.09 & $-47.15$ & 4.629 & 0.309 \\
+35 & 235.20 & 1543.38 & $-51.67$ & 4.759 & 0.289 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The dependence is dominated by Earth's rotational angular-momentum term $-2\Omega h_z \propto -\cos\gamma_0$, which explains $97\%$ of the $\gamma_0$ trend; the drag correction (only \SIrange{5}{9}{m/s}) is a second-order effect. Figure~\ref{fig:gamma_handoff} shows the handoff state across the sweep; Figure~\ref{fig:heat_q} shows the corresponding integrated heat load and \SI{40}{km} dynamic pressure (the heat load peaks near $\gamma_0\approx\ang{5}$--\ang{7.5} and falls for steeper entries, whose residence time is shorter).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../figures/fig1_handoff.png}
+  \caption{Handoff state versus separation angle $\gamma_0$. Left: \SI{40}{km} speed $v_{40}$; right: flight-path angle $\gamma_{40}$. The speed is minimized at $\gamma_0=\ang{0}$.}
+  \label{fig:gamma_handoff}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../figures/fig2_heat_q.png}
+  \caption{Integrated heat load (left) and \SI{40}{km} dynamic pressure (right) versus separation angle $\gamma_0$.}
+  \label{fig:heat_q}
+\end{figure}
+
+\subsubsection{Flip feasibility}
+
+The \ang{180} flip is a rigid-body maneuver under a \SI{2}{MN.m} control torque with the full-load pitch inertia. At the nominal load the minimum bang-bang time is $T_{\min}=\SI{26.67}{s}$ (peak rate \SI{13.50}{\degree/s}, angular acceleration \SI{1.01}{\degree/s^2}), against a gate time $t_{gate}=\min(t_{q=1kPa}, t_{50km})=\SI{65.87}{s}$. The maneuver therefore completes with a \SI{39.2}{s} margin even in the minimum-time case; the recommended engineering profile stretches the flip to \SI{57.2}{s} and completes at \SI{55.0}{km}, trading time for a factor-of-four reduction in reaction-control-system (RCS) propellant. Figure~\ref{fig:flip_window} shows how the window grows with $\gamma_0$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{../figures/fig4_flip_window.png}
+  \caption{Flip window versus $\gamma_0$: the \SI{50}{km} crossing time (blue) and the latest-ignition time for a \SI{27}{s} flip (orange). Larger $\gamma_0$ widens the window.}
+  \label{fig:flip_window}
+\end{figure}
+
+The RCS propellant is accounted separately from the main propellant: cold-gas thrusters are an independent consumable (not fuel), while hot-gas propellant, if tapped from the main LOX/CH$_4$ supply, is debited against the main propellant ledger. The recommended \SI{57.2}{s} profile with a \SI{30}{m} moment arm costs \SI{0.204}{t} of hot gas (or \SI{2.746}{t} of cold gas at a \SI{7}{m} arm); these are small relative to the \SI{128}{t} main propellant but are never treated as free mass.
+
+\subsubsection{Fuel--accuracy trade-off}
+
+There is no single dominant separation angle: minimizing fuel favors $\gamma_0=\ang{0}$, while minimizing the handoff-state sensitivity to $\gamma_0$, drag, and density perturbations favors larger $\gamma_0$. Figure~\ref{fig:pareto} plots the resulting Pareto front; the three labeled design points ($\ang{0}$, $\ang{22.5}$, $\ang{35}$) correspond to fuel-first, robust-compromise, and aim-first priorities, respectively. Since the actual separation angle is unknown, we report the full parameterization and let the downstream entry constraints select the operating point.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\textwidth]{../figures/fig3_pareto.png}
+  \caption{Fuel--error Pareto front: fuel penalty (t) versus handoff-state sensitivity $E_{full}$. No single point dominates.}
+  \label{fig:pareto}
+\end{figure}
+
+\subsection{Unified Trajectory}
+
+The backbone trajectory (nominal $m_0=\SI{258}{t}$, $T_{\max}=\SI{6.9}{MN}$, $I_{sp}=\SI{300}{s}$, $\tau_{ig}=\SI{15}{s}$, $\Delta t_b=\SI{30}{s}$, $\gamma_0=\ang{0}$) is integrated as a single curve from \SI{70}{km} to touchdown. Table~\ref{tab:stations} lists the reporting stations; Figure~\ref{fig:trajectory} shows the altitude and speed profiles with the four phases shaded.
+
+\begin{table}[H]
+\centering
+\caption{Reporting stations along the unified trajectory.}
+\label{tab:stations}
+\small
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Station & $t$ (s) & $h$ (km) & $v_t$ (m/s) & $v_r$ (m/s) & $V$ (m/s) & $M$ & $q$ (kPa) & $m$ (t) \\
+\midrule
+70 km & 0.00    & 70.00 & 1666.7 & $0.0$    & 1666.7 & 5.61 & 0.115  & 258.00 \\
+50 km & 66.00   & 50.00 & 1668.7 & $-606.1$ & 1775.4 & 5.38 & 1.618  & 258.00 \\
+16 km & 118.25  & 16.00 & 710.7  & $-553.6$ & 900.8  & 3.05 & 67.55  & 187.64 \\
+11 km & 127.30  & 11.00 & 591.7  & $-539.9$ & 801.0  & 2.71 & 117.02 & 187.64 \\
+5 km  & 139.56  & 5.00  & 367.5  & $-428.3$ & 564.3  & 1.76 & 117.26 & 187.64 \\
+deck  & 160.33  & 0.00  & 0.31   & $-3.05$  & 3.06   & 0.01 & 0.006  & 159.55 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../figures/fig_trajectory.pdf}
+  \caption{Unified trajectory. Left: altitude versus time; right: speed versus time. Phase shading: P0/P2 coast (light blue), P1 mid-burn (orange), P3 powered landing (green).}
+  \label{fig:trajectory}
+\end{figure}
+
+The four engine events are located precisely: mid-descent ignition at $t=\SI{81.0}{s}$ (\SI{39.88}{km}), mid-descent shutdown at $t=\SI{111.0}{s}$ (\SI{19.92}{km}), landing ignition at $t=\SI{144.5}{s}$ (\SI{3.0}{km}), and touchdown at $t=\SI{160.3}{s}$. The \SI{30}{s} mid-burn removes \SI{70.36}{t} of propellant and reduces the \SI{11}{km} handoff speed to \SI{801}{m/s}; the unpowered \SIrange{11}{5}{km} coast then sheds the remaining horizontal speed aerodynamically while the vertical speed builds toward \SI{428}{m/s} at \SI{5}{km}.
+
+\subsection{Constraint Verification}
+
+\subsubsection{Dynamic pressure and load factor}
+
+Figure~\ref{fig:q_profile} plots the dynamic pressure against altitude. The peak $q_{\max}=\SI{126.94}{kPa}$ occurs at \SI{7.94}{km}---\emph{below} the \SI{11}{km} handoff, in the \SIrange{5}{8}{km} band---leaving a \SI{23.06}{kPa} margin against the \SI{150}{kPa} limit. The peak load factor is $n_{\max}=4.46\,g_0$ at the mid-descent shutdown instant, leaving a $0.54\,g_0$ margin against $5\,g_0$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\textwidth]{../figures/fig_q_profile.pdf}
+  \caption{Dynamic pressure versus altitude. The peak ($\SI{126.9}{kPa}$) lies in the \SIrange{5}{8}{km} band, not at the \SI{11}{km} handoff, confirming that the constraint must be evaluated globally.}
+  \label{fig:q_profile}
+\end{figure}
+
+\subsubsection{Mass and propellant budget}
+
+The propellant ledger (Figure~\ref{fig:mass_profile}) closes exactly: the \SI{70.36}{t} mid-burn plus the \SI{28.09}{t} landing burn equals $m_0 - m_{td} = 258.00 - 159.55 = \SI{98.45}{t}$, to numerical precision. The \SI{11}{km} propellant is \SI{57.64}{t}; subtracting the landing demand (\SI{28.09}{t}) and the \SI{10}{t} reserve leaves a positive margin of \SI{+19.55}{t}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\textwidth]{../figures/fig_mass_profile.pdf}
+  \caption{Mass versus time. The mid-descent burn removes \SI{70.36}{t} and the landing burn \SI{28.09}{t}; the touchdown mass is \SI{159.55}{t}.}
+  \label{fig:mass_profile}
+\end{figure}
+
+\subsubsection{Verification gates}
+
+The integrator is validated by eight gates, all of which pass:
+\begin{itemize}[nosep]
+  \item \emph{Atmosphere consistency:} two independent USSA-76 implementations agree to within $4\times10^{-4}$ \% at \SIlist{5;11;16;50}{km}.
+  \item \emph{External benchmark:} in a no-burn benchmark mode ($m_0=\SI{230}{t}$, $C_D=0.8$, P6 entry state), the \SI{11}{km} state reproduces the published reference to within \SI{0.04}{\%} ($v_t$: $-0.004$~\%, $v_r$: $-0.037$~\%, $q$: $+0.033$~\%).
+  \item \emph{Mass conservation:} $\int T/(I_{sp}g_0)\,\dd t$ equals $m_0-m_{td}$ to \SI{0.0}{\%}.
+  \item \emph{Event handling:} ignition, shutdown, and touchdown are bracketed on both sides.
+  \item \emph{Single source of truth:} every parameter reads from one locked dictionary (SHA-256 pinned).
+  \item \emph{Criteria:} all limits of Section~2 evaluated item by item (value / limit / margin / pass).
+  \item \emph{Reference comparison:} the \SI{11}{km} handoff speed \SI{801}{m/s} deviates $-1.1$~\% from the independent \SI{810}{m/s} estimate, explained by the grid-fin drag increment; the peak-pressure altitude shifts to \SI{7.94}{km} (versus $\approx\SI{7}{km}$) for the same reason.
+  \item \emph{Landing geometry:} altitude is monotone after landing ignition and touchdown speed is within limits.
+\end{itemize}
+
+\subsection{Layered Full-Physics Results}
+
+The three-layer simulation confirms and extends the backbone result.
+
+\emph{Low-altitude 6-DOF.} The handoff from the point-mass layer is state-consistent: the 6-DOF layer inherits the \SI{16}{km} position, velocity, and mass exactly, and initializes the attitude to the retrograde reference with a \SI{3}{\degree} pitch perturbation (the point-mass layer carries no attitude to transfer). From \SI{16}{km} to the \SI{25}{m} handoff, the attitude controller (grid fins + airbrake + RCS/TVC) holds the vehicle within the aerodynamic envelope: the peak angle of attack is \ang{9.0}, the peak pitch rate \SI{9.1}{\degree/s}, the peak attitude error \ang{9.1}, and the peak gimbal deflection \ang{7.5}, with the swing settling in \SI{1.0}{s}. The handoff speed is \SI{3.7}{m/s} at \SI{160.9}{t}. The peak dynamic pressure in this layer is \SI{130.2}{kPa}, within \SI{2.6}{\%} of the backbone peak (\SI{126.9}{kPa}); the small difference is the expected consequence of the richer strip + base-crossflow + fin + airbrake aero model replacing the point-mass $C_D(M)$. The airbrake is the single most effective low-altitude control: increasing its drag increment $\Delta C_{D}$ from $0$ to $0.3$ lowers the handoff speed from \SI{4.2}{} to \SI{3.4}{m/s} and the peak angle of attack from \ang{10.9} to \ang{7.8} (Table~\ref{tab:airbrake}).
+
+The peak angle of attack of \ang{9.0} produces a normal (lateral) load in addition to the axial load. With the normal-force slope $C_{N\alpha}\approx1.55$ at the relevant Mach, the normal load at the peak is $q\,S_{ref}\,C_{N\alpha}\,\alpha/(m g_0)\approx\SI{0.78}{g_0}$, so the combined load $\sqrt{n_{ax}^2+n_{lat}^2}\approx\SI{4.53}{g_0}$ remains within the $5\,g_0$ ceiling; the axial load of Section~4.3 is therefore the binding constraint, and the normal load does not threaten the structure.
+
+\begin{table}[H]
+\centering
+\caption{Airbrake drag-increment sweep (low-altitude 6-DOF layer).}
+\label{tab:airbrake}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$\Delta C_D$ & handoff speed (m/s) & peak AoA (\si{\degree}) & peak pitch rate (\si{\degree/s}) & peak attitude error (\si{\degree}) \\
+\midrule
+0.0 & 4.2 & 10.9 & 10.6 & 10.9 \\
+0.2 & 3.7 & 9.0  & 9.1  & 9.1 \\
+0.3 & 3.4 & 7.8  & 8.1  & 8.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Landing-gear touchdown.} The four-leg spring--damper model, with the moving-deck motion of Table~\ref{tab:gear} (heave \SI{0.63}{m}/\SI{7.5}{s}, roll \ang{6}, pitch \ang{2}) \emph{active}, reports a peak leg force of \SI{2.18}{MN} and a peak total force of \SI{3.36}{MN}, and a maximum tilt of \ang{13.8}. The deck heave directly modulates the relative vertical speed at contact, so these results already account for the moving-deck condition rather than a static deck.
+
+Two design deficiencies are exposed by this layer, both of which we report rather than hide:
+
+(i) \emph{Stroke bottom-out.} The maximum strut travel reaches \SI{1.82}{m} against the assumed \SI{1.5}{m} stroke---a \SI{0.32}{m} bottom-out. The stroke must be increased to approximately \SI{1.9}{m}, or the leg stiffness raised, to absorb the \SI{3.05}{m/s} touchdown without bottoming. (Raising the stiffness trades stroke for peak force, so a stiffness-only fix must be re-checked against the \SI{3.36}{MN} peak total force on the airframe.)
+
+(ii) \emph{Tip-over margin.} The simulator's tip-over test declares a tip-over only when the tilt exceeds \ang{30}. That threshold is a simplification: for a rigid vehicle with a \SI{7}{m} leg half-spacing and a \SI{25}{m} center-of-gravity height, the static tip-over angle is $\arctan(b/h_{CG}) = \arctan(7/25) \approx \ang{15.6}$ (the center of mass falls outside the support footprint beyond this angle). The \ang{13.8} maximum tilt therefore sits only about \ang{1.8} from the geometric limit---a much thinner margin than the \ang{30} threshold suggests. We flag this as a second required design re-check: the tip-over criterion must be re-evaluated with the correct geometric footprint, and the \ang{13.8} tilt should be treated as near-marginal rather than comfortably safe.

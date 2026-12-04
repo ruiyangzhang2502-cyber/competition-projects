@@ -1,0 +1,7 @@
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+openpyxl>=3.1
+xlsxwriter>=3.1
+pillow>=10.0
+torch>=2.0

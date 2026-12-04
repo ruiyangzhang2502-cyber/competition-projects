@@ -1,0 +1,99 @@
+\documentclass[a4paper,11pt]{article}
+
+% ======== Packages ========
+\usepackage[top=1in,bottom=1in,left=1in,right=1in]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{array}
+\usepackage{siunitx}
+\usepackage{multirow}
+\usepackage{setspace}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{teal},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  frame=single,
+  framerule=0.4pt,
+  breaklines=true,
+  showstringspaces=false,
+  aboveskip=0.6em,
+  belowskip=0.6em,
+}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+% ======== Typography ========
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{1.2em}
+
+% ======== Section format ========
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.1em}{0.5em}
+\titlespacing*{\subsection}{0pt}{0.8em}{0.35em}
+
+% ======== Caption ========
+\usepackage[font=small,labelfont=bf]{caption}
+
+% ======== Custom commands ========
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+
+\begin{document}
+
+% ================= Title / Abstract =================
+\begin{center}
+  {\LARGE\bfseries Powered-Descent Recovery of a Reusable Rocket First Stage:\\ A Unified Multi-Fidelity Trajectory Model from 70~km to Touchdown}\\[1.2em]
+  {\large University Physics Competition 2026 --- Problem A}\\[2em]
+\end{center}
+
+\begin{center}\large\textbf{Abstract}\end{center}
+
+\noindent We model the powered-descent recovery of a reusable rocket first stage from its \SI{70}{km}, \SI{6000}{km/h} separation state to a soft touchdown on a moving deck. We integrate the trajectory as one continuous curve rather than a splice of altitude segments, so the state handoff and the propellant ledger are structurally self-consistent; the flight is decomposed into four phases (coast, mid-descent retro-burn, second coast, throttled landing) as a spherical two-dimensional point-mass state under the U.S.\ Standard Atmosphere 1976 and a Mach-dependent drag law.
+
+The nominal design ($m_0=\SI{258}{t}$, $T_{\max}=\SI{6.9}{MN}$, $I_{sp}=\SI{300}{s}$, \SI{15}{s} ignition delay, \SI{30}{s} burn) satisfies every constraint: peak dynamic pressure \SI{126.9}{kPa} at \SI{7.94}{km} (limit \SI{150}{kPa}), peak load factor $4.46\,g_0$ (limit $5\,g_0$), an \SI{11}{km} handoff of \SI{801}{m/s} at \SI{187.6}{t} with \SI{57.6}{t} propellant, and touchdown at \SI{3.05}{m/s} vertical and \SI{0.31}{m/s} horizontal with \SI{19.6}{t} propellant margin above the \SI{10}{t} reserve.
+
+A complete thermal-protection analysis---Sutton--Graves cold-wall flux, hot-wall recovery correction, plume input, radiation, and one-dimensional conduction through a \SI{20}{mm} INCONEL 625 wall---keeps the surface below \SI{450}{K} and the back face below \SI{390}{K} after a \SI{600}{s} soak against \SI{800}{K}/\SI{400}{K} criteria, the back face binding. The \ang{180} flip is feasible with large margin (\SI{26.7}{s} minimum against a \SI{65.9}{s} gate, including the restoring aerodynamic moment). A layered six-degree-of-freedom-to-landing-gear simulation confirms attitude stability (peak angle of attack \ang{9.0}, peak pitch rate \SI{9.1}{\degree/s}, normal load $\approx\SI{0.8}{g_0}$) and exposes two design fixes: a landing-gear stroke of about \SI{1.9}{m} (against the assumed \SI{1.5}{m}) and a re-evaluated tip-over criterion (the \ang{13.8} tilt is only \ang{1.8} from the \ang{15.6} geometric limit).
+
+A swept effective-thrust factor shows a 10\% retropropulsion thrust loss already consumes most of the dynamic-pressure margin; a nine-case timing grid plus drag and specific-impulse sweeps bound robustness. All conclusions are conditioned on explicitly stated engineering-caliber aerodynamic and throttle assumptions.
+
+\vspace{0.4em}
+\noindent\textbf{Keywords:} reusable rocket; powered descent; trajectory optimization; retropropulsion; multi-fidelity simulation; soft landing
+
+\newpage
+
+% ================= Main content =================
+\input{sections/1_introduction}
+\input{sections/2_assumptions}
+\input{sections/3_model_design}
+\input{sections/4_solution}
+\input{sections/5_sensitivity}
+\input{sections/6_strengths_weaknesses}
+\input{sections/7_conclusions}
+
+% ================= References =================
+\clearpage
+\section*{References}
+\input{references}
+
+% ================= Appendix =================
+\clearpage
+\appendix
+\input{sections/A_code}
+
+\end{document}
