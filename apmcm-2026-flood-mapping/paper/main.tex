@@ -1,0 +1,146 @@
+% !Mode:: "TeX:UTF-8"
+%% APMCM 2026 Problem A --- Flood Disaster Assessment and Emergency Rescue Optimization
+%% Based on Image Recognition
+%% Official APMCM LaTeX template (apmcmthesis.cls, xelatex, compile twice)
+\documentclass{apmcmthesis}
+
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{float}
+\usepackage{array}
+\usepackage{multirow}
+
+\graphicspath{{../figures/}}
+
+%%%%%%%%%%%% fill in information %%%%%%%%%%%%%%%%%%%%%%%%%%
+\tihao{A}
+\baominghao{00000000}
+
+\begin{document}
+
+\pagestyle{frontmatterstyle}
+
+\begin{abstract}
+Floods demand a chain of quantitative decisions under uncertainty:
+where the water is, how much area is newly inundated, who and what are
+exposed, and where relief should be dispatched. This paper follows that
+chain across the five problems of the 2026 APMCM Problem~A.
+
+For Problem~1, we build a leakage-controlled benchmarking protocol for
+the 1{,}000 provided triplets. A block-based split with a registered
+SHA separates 608 training, 165 validation, and 143 sealed test tiles,
+and evaluation treats pixel accuracy, area error, and boundary overlap
+as separate objects. The baseline ladder from SAR thresholding (B0a)
+through pre-existing-water exclusion (B0b) and a 13-feature random
+forest (B1) to a compact U-Net ensemble (B2) is reported with paired
+bootstrap intervals; B2 reaches validation IoU 0.7593, F1 0.8632, and
+WAPE 0.1346, and the error decomposition locates the residual false
+positives in low-inundation and built/bare regimes.
+
+For Problem~2, a five-channel fusion network (pre-disaster B, G, R,
+NIR plus post-disaster SAR) is trained under the same sealed protocol.
+A threshold sweep on out-of-fold data selects the operating point
+\(\tau=0.31\), at which the OOF metrics are IoU 0.7614, F1 0.8645, and
+WAPE 0.1538; three seeds are retained as an ensemble. A four-level
+inundation-intensity grading is defined on the inundation proportion
+(1\%/5\%/20\%), and propagation analysis shows that a
+\(\pm0.04\) threshold perturbation changes at most 7.5\% of affected
+units' classes.
+
+For Problem~3, the frozen model is applied to Hengzhou City
+(3{,}452.8~km\(^2\)) with Sentinel-2 L2A (2026-07-13) and Sentinel-1 RTC
+(2026-07-16). With 70.6\% valid five-channel observation, the ensemble
+estimates \(12.05~\mathrm{km}^2\) of newly inundated area (0.349\% of the
+city; seed interval \([7.22, 14.47]~\mathrm{km}^2\) and threshold range
+\([7.81, 16.39]~\mathrm{km}^2\)), alongside \(120.3~\mathrm{km}^2\) of
+pre-existing water; 99.6\% of detections lie inside an independent SAR
+dark-water mask.
+
+For Problem~4, a \(1~\mathrm{km}\) grid of 3{,}452 cells combines
+inundation area, proportion, intensity, WorldPop 2020 population, and
+OSM exposure into a weighted composite score. The high-risk band
+concentrates in the urban core (exposure-driven) and along the river
+corridor (hazard-driven); the global ranking is stable under weight and
+normalization perturbations (Spearman \(\rho\ge0.986\)).
+
+For Problem~5, demand is defined as risk-weighted affected population
+carried from Problems~3--4, and a capacity-constrained weighted
+\(p\)-median model sites five depots (total demand 64{,}875 packs/day,
+capacity 15{,}570 packs/day each) that serve all 173 demand cells at a
+mean distance of 8.2~km; raising the budget to seven depots improves
+the objective by 7\% and cuts the worst delivery distance from 34~km to
+23~km. A recommendation letter translates the results into monitoring,
+information-update, and dispatch measures with stated implementation
+conditions.
+
+Every limitation---recession-phase timing, absence of ground truth,
+29.4\% cloud gaps, sparse OSM facilities---is registered and
+propagated through the chain rather than hidden.
+
+\keywords{flood inundation\quad satellite remote sensing\quad SAR--optical fusion\quad U-Net\quad regional disaster assessment\quad facility location}
+\end{abstract}
+
+\newpage
+\tableofcontents
+
+\newpage
+\pagestyle{mainmatterstyle}
+\setcounter{page}{1}
+
+\input{sections/01_intro}
+\input{sections/02_data_methods}
+\input{sections/03_q1_results}
+\input{sections/04_q2_fusion}
+\input{sections/05_q3_hengzhou}
+\input{sections/06_q4_assessment}
+\input{sections/07_q5_optimization}
+\input{sections/08_evaluation}
+\input{sections/letter}
+
+\begin{thebibliography}{99}
+\bibitem{ronneberger2015}
+Ronneberger, O., Fischer, P., Brox, T. (2015). U-Net: Convolutional
+networks for biomedical image segmentation. \emph{Medical Image
+Computing and Computer-Assisted Intervention (MICCAI)}, 234--241.
+
+\bibitem{mcfeeters1996}
+McFeeters, S. K. (1996). The use of the Normalized Difference Water
+Index (NDWI) in the delineation of open water features.
+\emph{International Journal of Remote Sensing}, 17(7), 1425--1432.
+
+\bibitem{breiman2001}
+Breiman, L. (2001). Random forests. \emph{Machine Learning}, 45(1),
+5--32.
+
+\bibitem{otsu1979}
+Otsu, N. (1979). A threshold selection method from gray-level
+histograms. \emph{IEEE Transactions on Systems, Man, and Cybernetics},
+9(1), 62--66.
+
+\bibitem{drusch2012}
+Drusch, M., Del Bello, U., Carlier, S., et al. (2012). Sentinel-2:
+ESA's optical high-resolution mission for GMES operational services.
+\emph{Remote Sensing of Environment}, 120, 25--36.
+
+\bibitem{torres2012}
+Torres, R., Snoeij, P., Geudtner, D., et al. (2012). GMES Sentinel-1
+mission. \emph{Remote Sensing of Environment}, 120, 9--24.
+
+\bibitem{tatem2017}
+Tatem, A. J. (2017). WorldPop, open data for spatial demography.
+\emph{Scientific Data}, 4, 170004.
+
+\bibitem{haklay2008}
+Haklay, M., Weber, P. (2008). OpenStreetMap: User-generated street
+maps. \emph{IEEE Pervasive Computing}, 7(4), 12--18.
+
+\bibitem{martinis2009}
+Martinis, S., Twele, A., Voigt, S. (2009). Towards operational
+near real-time flood detection using a split-based automatic
+thresholding procedure on high resolution TerraSAR-X data.
+\emph{Natural Hazards and Earth System Sciences}, 9, 303--314.
+\end{thebibliography}
+
+\end{document}

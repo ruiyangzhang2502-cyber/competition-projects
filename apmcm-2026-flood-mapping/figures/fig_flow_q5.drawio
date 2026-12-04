@@ -1,0 +1,25 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="d1" name="Page-1">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="504" pageHeight="705" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="n_d1" value="Q3 inundation map<br>+ Q4 exposure & scores (1 km)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1a73e8;fontColor=#0b2a5b;fontSize=11;" vertex="1" parent="1"><mxGeometry x="86.4" y="18.0" width="331.2" height="57.6" as="geometry"/></mxCell>
+        <mxCell id="n_m1" value="Demand units: new inundation ≥ 0.01 km²<br>and population > 0 → 173 units" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="86.4" y="100.8" width="331.2" height="57.6" as="geometry"/></mxCell>
+        <mxCell id="n_m2" value="Demand  d_i = P_i (1+βR_i)(0.6+0.4 score_i/100)<br>β = 1.0 · total 64,875 packs/day (κ=1)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="86.4" y="183.6" width="331.2" height="64.8" as="geometry"/></mxCell>
+        <mxCell id="n_m3" value="Candidate depots: R ≤ 5% and road-accessible<br>→ 1719 units" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="86.4" y="273.6" width="331.2" height="57.6" as="geometry"/></mxCell>
+        <mxCell id="n_m4" value="Euclidean distance matrix (km)<br>(no routing data — registered assumption)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="86.4" y="356.4" width="331.2" height="50.4" as="geometry"/></mxCell>
+        <mxCell id="n_m5" value="Weighted p-median: greedy insertion<br>+ 1-swap refinement (K = 5)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="86.4" y="432.0" width="331.2" height="57.6" as="geometry"/></mxCell>
+        <mxCell id="n_m6" value="Capacity-aware assignment<br>C = 1.2 × mean load = 15,570 packs/day" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="86.4" y="514.8" width="331.2" height="57.6" as="geometry"/></mxCell>
+        <mxCell id="n_m7" value="Constraint checks + sensitivity (K, C, β)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9ead3;strokeColor=#38761d;fontColor=#0f2a0b;fontSize=11;" vertex="1" parent="1"><mxGeometry x="86.4" y="597.6" width="331.2" height="54.0" as="geometry"/></mxCell>
+        <mxCell id="e_0" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_d1" target="n_m1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_1" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m1" target="n_m2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_2" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m2" target="n_m3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_3" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m3" target="n_m4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_4" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m4" target="n_m5"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_5" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m5" target="n_m6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_6" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m6" target="n_m7"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

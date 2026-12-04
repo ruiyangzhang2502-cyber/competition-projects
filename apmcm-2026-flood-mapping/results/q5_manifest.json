@@ -1,0 +1,101 @@
+{
+  "task": "A-Q5-01/02",
+  "metrics_version": "q5_v0.1",
+  "split_sha256": "b2177d13c6bd7732515bd3b7fdc6ae26ea8f790aafd6a8f7c9fd58b2b3255122",
+  "task_type": "emergency supply depot siting and allocation",
+  "decision_time": "2026-07-16 (post-event SAR acquisition) + 24 h",
+  "demand_definition": "d_i = P_i*(1+beta*R_i)*(0.6+0.4*score_i/100), demand units new_km2>=0.01 km2",
+  "beta": 1.0,
+  "K": 5,
+  "capacity": 15570.009130387061,
+  "candidate_rule": "ratio_region<=5% and road_km>0",
+  "distance": "Euclidean between 1 km unit centroids (no routing data; approximation registered)",
+  "solver": "greedy weighted p-median + 1-swap refinement + capacity-aware assignment",
+  "inputs": {
+    "q4_exposure": {
+      "path": "data/processed/A/q4_exposure/q4_exposure.csv",
+      "sha256": "94abe1863866e76b8d82790c383f5e922149c948fa9b5d13f3285b0504140a3f"
+    },
+    "q3_class_map": {
+      "path": "data/processed/A/q3/q3_inundation_map.tif",
+      "sha256": "952d477ff582bb51987043694f162c6bf9d7ac0e40486709417b2bc091118c96"
+    }
+  },
+  "results": {
+    "objective_weighted_demand_distance": 408651.5,
+    "total_demand": 64875.0,
+    "n_demand_units": 173,
+    "n_candidates": 1719,
+    "mean_served_dist_km": 10.6,
+    "max_served_dist_km": 33.97
+  },
+  "sensitivity": [
+    {
+      "scheme": "K3",
+      "K": 3,
+      "cap_factor": 1.2,
+      "beta": 1.0,
+      "objective": 479945.4,
+      "total_demand": 64875.0,
+      "mean_depot_demand": 21625.0,
+      "max_maxdist_km": 37.64,
+      "unserved_units": 0,
+      "note": ""
+    },
+    {
+      "scheme": "K7",
+      "K": 7,
+      "cap_factor": 1.2,
+      "beta": 1.0,
+      "objective": 378986.4,
+      "total_demand": 64875.0,
+      "mean_depot_demand": 9267.9,
+      "max_maxdist_km": 23.02,
+      "unserved_units": 0,
+      "note": ""
+    },
+    {
+      "scheme": "cap1.0",
+      "K": 5,
+      "cap_factor": 1.0,
+      "beta": 1.0,
+      "objective": 635856.9,
+      "total_demand": 64875.0,
+      "mean_depot_demand": 12975.0,
+      "max_maxdist_km": 49.77,
+      "unserved_units": 0,
+      "note": ""
+    },
+    {
+      "scheme": "cap1.5",
+      "K": 5,
+      "cap_factor": 1.5,
+      "beta": 1.0,
+      "objective": 320717.9,
+      "total_demand": 64875.0,
+      "mean_depot_demand": 12975.0,
+      "max_maxdist_km": 33.97,
+      "unserved_units": 0,
+      "note": ""
+    },
+    {
+      "scheme": "beta0.5",
+      "K": 5,
+      "cap_factor": 1.2,
+      "beta": 0.5,
+      "objective": 397852.5,
+      "total_demand": 63149.9,
+      "mean_depot_demand": 12630.0,
+      "max_maxdist_km": 33.97,
+      "unserved_units": 0,
+      "note": ""
+    }
+  ],
+  "contains_test": false,
+  "notes": [
+    "OSM hospital/shelter layers are nearly empty in the study area; demand relies on population, flood ratio, Q4 score.",
+    "Euclidean distance approximates road travel; no network routing data available.",
+    "kappa = 1 standard relief pack per person per day (assumption)."
+  ],
+  "created": "2026-11-29T22:04:40Z"
+}

@@ -1,0 +1,180 @@
+% =====================================================================
+% 06_q4_assessment.tex --- Problem 4: 1 km regional assessment
+% All numbers trace to data/processed/A/q4_exposure/q4_exposure.csv,
+% results/A/q4_scores.csv, q4_sensitivity.csv, q4_manifest.json.
+% =====================================================================
+
+\section{Problem 4: Regional Flood-Disaster Assessment}
+\label{sec:q4}
+
+\subsection{Assessment Units and Exposure Data}
+\label{sec:q4_data}
+
+The assessment unit is a \(1~\mathrm{km}\times1~\mathrm{km}\) grid cell
+in EPSG:32649, consistent with the resolution of the population layer
+and fine enough to isolate urban blocks affected by river-corridor
+flooding. The \(91\times77\) grid covers the full Hengzhou territory;
+3{,}452 cells intersect the study area with at least
+\(0.5~\mathrm{km}^2\) of unit area (total 3{,}406.4~km\(^2\), 98.7\% of
+the study area).
+
+Exposure layers (all public, all registered):
+population from WorldPop 2020 (1 km, CC-BY 4.0), converted from
+per-pixel counts to density and area-weighted onto the unit grid;
+buildings from OpenStreetMap (\texttt{building=*}, counted by centroid);
+roads from OSM \texttt{highway=*} polylines, attributed to cells by
+50-m densified sampling; hospitals from OSM
+\texttt{amenity=hospital/clinic/doctors/pharmacy}; and shelters from OSM
+\texttt{emergency=assembly\_point} and \texttt{shelter=*}. OSM coverage
+in the study area is uneven: 316 building centroids fall inside the
+assessment cells, no hospital is mapped inside Hengzhou (the four
+records in the query window belong to neighbouring Guigang City), and
+no shelter is mapped at all. Schools (\texttt{amenity=school}, 5 in the
+study area) are therefore used as a proxy for emergency shelter
+capacity with a reduced weight, and building/facility indicators are
+interpreted as \emph{lower bounds} throughout.
+
+\subsection{Composite Scoring Model}
+\label{sec:q4_method}
+
+Each cell \(i\) carries six indicators (Figure~\ref{fig:flow_q4}):
+newly inundated area \(H_i\), inundation proportion
+\(R_i = H_i/A_i\) (unit-area denominator, cloud gaps treated as
+non-flooded, the conservative choice), intensity class
+\(I_i\in\{0,\dots,3\}\) from Section~\ref{sec:q2_grade}, population
+\(P_i\), building count \(B_i\), road length \(L_i\), and facility
+scarcity \(F_i = 1-\widetilde{h_i}\), where \(\widetilde{h_i}\) is the
+normalized count of mapped hospitals plus shelters plus a
+quarter-weighted school proxy. Indicators are clipped to their
+2nd--98th percentiles and min--max normalized; the composite score is
+\begin{equation}
+  S_i = 100\left(
+  0.30\,\tilde R_i + 0.25\,\tilde P_i + 0.15\,\tilde B_i
+  + 0.10\,\tilde L_i + 0.10\,I_i/3 + 0.10\,F_i
+  \right),
+  \label{eq:score}
+\end{equation}
+and cells are ranked by decreasing \(S_i\) (ties broken by population).
+The weights encode a disaster-management judgment: inundation severity
+dominates (0.30), human exposure is second (0.25), physical assets
+follow, and the facility term adds vulnerability where response
+capacity is absent.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{../figures/fig_flow_q4.pdf}
+  \caption{One-kilometer exposure aggregation and composite scoring
+  workflow.}
+  \label{fig:flow_q4}
+\end{figure}
+
+\subsection{Results}
+\label{sec:q4_results}
+
+Of the 3{,}452 cells, 536 contain newly inundated pixels
+(\(11.97~\mathrm{km}^2\) in aggregate, 99.3\% of the Q3 total); 173
+cells carry both inundation and population. The intensity grading
+assigns 120 cells to \emph{general}, 38 to \emph{relatively strong},
+and 15 to \emph{strong} or above (Table~\ref{tab:q4_top}; Figure
+\ref{fig:q4_map}). Population in the assessed cells totals 974 thousand,
+consistent with the city's resident population scale.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Top-10 1 km units by composite score (weights as in
+  Eq.~\ref{eq:score}).}
+  \label{tab:q4_top}
+  \begin{tabular}{rlrrrrr}
+    \toprule
+    Rank & Unit & Score & New area (km\(^2\)) & Ratio & Intensity & Population \\
+    \midrule
+    1 & Hz\_052\_052 & 47.90 & 0.093 & 9.3\% & rel.\ strong & 5{,}781 \\
+    2 & Hz\_013\_030 & 45.16 & 0.117 & 11.7\% & rel.\ strong & 1{,}833 \\
+    3 & Hz\_066\_046 & 45.15 & 0.005 & 0.5\% & none & 1{,}451 \\
+    4 & Hz\_052\_048 & 44.02 & 0.000 & 0.0\% & none & 1{,}443 \\
+    5 & Hz\_014\_030 & 43.47 & 0.060 & 6.0\% & rel.\ strong & 1{,}433 \\
+    6 & Hz\_014\_036 & 42.81 & 0.336 & 33.6\% & strong & 439 \\
+    7 & Hz\_064\_031 & 42.11 & 0.007 & 0.7\% & none & 1{,}128 \\
+    8 & Hz\_052\_051 & 42.07 & 0.022 & 2.2\% & general & 5{,}505 \\
+    9 & Hz\_051\_048 & 41.79 & 0.000 & 0.0\% & none & 1{,}483 \\
+    10 & Hz\_014\_037 & 41.05 & 0.197 & 19.7\% & rel.\ strong & 451 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../figures/q4_score_map.pdf}
+  \caption{(a) Composite flood-disaster score on the 1 km grid with the
+  Top-10 units circled; (b) inundation intensity class per unit.}
+  \label{fig:q4_map}
+\end{figure}
+
+Two spatial patterns emerge. First, the highest scores concentrate in
+the urban core of the eastern half (Hz\_05x\_05x), where moderate
+inundation coincides with high population and dense roads---a
+\emph{exposure-driven} risk. Second, a secondary band of high scores
+follows the river corridor in the west and centre (Hz\_013--014,
+Hz\_011), where the inundation proportion itself is high but population
+is sparse---a \emph{hazard-driven} risk. The two families require
+different response instruments: evacuation-oriented support in the
+urban core, and isolation-relief support along the corridor. Low-score
+cells with no mapped facilities (e.g.\ rank~3, rank~7) enter the top
+list through population and road exposure alone; with OSM coverage as
+sparse as it is, these are best read as ``population at risk without
+recorded response capacity'', not as verified facility gaps.
+
+\subsection{Sensitivity}
+\label{sec:q4_sens}
+
+Table~\ref{tab:q4_sens} and Figure~\ref{fig:q4_sens} summarize three
+alternative specifications: a weight shift from flood to population
+(0.20/0.35), a stricter normalization upper bound (90th instead of
+98th percentile), and a cloud-conditional inundation ratio
+(\(H_i/A_i^{\mathrm{valid}}\) instead of \(H_i/A_i\)).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Weight/normalization sensitivity of the composite ranking.}
+  \label{tab:q4_sens}
+  \begin{tabular}{lcc}
+    \toprule
+    Specification & Spearman \(\rho\) vs main & Top-10 overlap \\
+    \midrule
+    Weight shift (flood 0.20, pop 0.35) & 0.9932 & 8/10 \\
+    Normalization P90 & 0.9862 & 3/10 \\
+    Cloud-conditional ratio & 0.9957 & 2/10 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../figures/q4_sensitivity.pdf}
+  \caption{Agreement between the main specification and three
+  alternatives: rank correlation and Top-10 overlap.}
+  \label{fig:q4_sens}
+\end{figure}
+
+The global ordering is highly stable (\(\rho \ge 0.986\)) while the
+\emph{membership} of the Top-10 set is not (2--8 of 10 shared). This is
+the honest reading of Eq.~\eqref{eq:score}: the model identifies a
+reliable \emph{high-risk band}---the upper tail of the score
+distribution---but individual ranks inside that band should not be
+treated as precise. Operationally, the band determines where resources
+are directed; the ranks only order the delivery within it.
+
+\paragraph{Exposure distributions and data quality.} Figure
+\ref{fig:q4_hist} shows the per-cell distributions. The observation
+fraction is below 50\% in 871 cells, a direct consequence of cloud
+cover; the conservative ratio denominator keeps those cells from being
+inflated, at the price of under-stating their true inundation.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{../figures/q4_exposure_hist.pdf}
+  \caption{Per-unit distributions of (a) newly inundated area, (b)
+  population, (c) road length, and (d) cloud-free observation
+  fraction.}
+  \label{fig:q4_hist}
+\end{figure}

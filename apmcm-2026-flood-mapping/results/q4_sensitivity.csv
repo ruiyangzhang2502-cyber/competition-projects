@@ -1,0 +1,4 @@
+scheme,spearman_vs_main,top10_overlap,top10_overlap_pct,top1_unit,sum_score
+W_ALT_ratio020_pop035,0.9932,8,80.0,Hz_052_052,63699.23
+W_MAIN_normP90,0.9862,3,30.0,Hz_014_036,76964.376
+W_MAIN_ratio_obs,0.9957,2,20.0,Hz_029_035,57994.022

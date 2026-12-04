@@ -1,0 +1,373 @@
+% =====================================================================
+% 03_q1_results.tex --- Problem 1 results (Q1 final-candidate)
+% APMCM 2026 Problem A
+%
+% Status: Q1 final-candidate; A-PAPER-01-QA passed 2026-11-30.
+% All numbers below are validation-split results with metrics version
+% q1_v1.0. The sealed test subset was not evaluated. Figures are
+% registered separately and inserted at assembly.
+% =====================================================================
+
+\section{Problem 1: Recognition Results}
+\label{sec:q1_results}
+
+Unless stated otherwise, every value in this section is computed on the
+validation split (165 tiles in 13 spatial blocks) with metric version
+\texttt{q1\_v1.0}. The sealed test subset was not evaluated. Metrics
+whose denominators are undefined for empty masks are reported with their
+valid counts, and zero-ground-truth tiles are handled separately.
+
+\subsection{Pixel-Level and Overlap Performance}
+Table~\ref{tab:q1_pixel} reports pixel-level precision, recall, F1, IoU,
+Macro IoU, and MCC for the seven model variants. The ladder behaves as
+intended. The SAR-only Otsu baseline B0a is highly permissive
+(recall \(0.9813\)) but produces massive false alarms (precision
+\(0.4193\)), which is consistent with the confusion between new flooding
+and pre-existing dark water. Excluding pre-disaster open water in B0b
+raises precision to \(0.5567\) and IoU from \(0.4160\) to \(0.5471\)
+(\(\Delta\mathrm{IoU}=0.1311\)). Replacing the physical rule with the
+13-feature random forest (B1) raises IoU to \(0.7052\)
+(\(\Delta\mathrm{IoU}=0.1581\) over B0b) while shifting the operating
+point toward high precision (\(0.9261\)) and lower recall
+(\(0.7473\)). The U-Net ensemble (B2) adds a further
+\(\Delta\mathrm{IoU}=0.0541\), reaching IoU \(0.7593\), F1 \(0.8632\),
+precision \(0.8254\), recall \(0.9046\), and MCC \(0.8347\). Macro IoU
+follows the same ordering (\(0.5972\) for B2 versus \(0.4961\) for B1),
+so the improvement is not an artefact of pixel-frequency weighting
+alone.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Pixel-level and overlap metrics on the validation split
+(165 tiles; metric version \texttt{q1\_v1.0}). Macro IoU is averaged
+over tiles with a defined overlap; one validation tile has empty
+ground truth and is excluded from that mean.}
+\label{tab:q1_pixel}
+\begin{tabular}{lrrrrrr}
+\toprule
+Method & Precision & Recall & F1 & IoU & Macro IoU & MCC \\
+\midrule
+B0a (SAR Otsu)        & 0.4193 & 0.9813 & 0.5876 & 0.4160 & 0.3412 & 0.5388 \\
+B0b (SAR + water excl.) & 0.5567 & 0.9694 & 0.7073 & 0.5471 & 0.4240 & 0.6671 \\
+B1 (random forest)    & 0.9261 & 0.7473 & 0.8271 & 0.7052 & 0.4961 & 0.8024 \\
+B2 seed 2026          & 0.8888 & 0.8509 & 0.8695 & 0.7691 & 0.5879 & 0.8435 \\
+B2 seed 2027          & 0.8170 & 0.8977 & 0.8554 & 0.7474 & 0.5836 & 0.8253 \\
+B2 seed 2028          & 0.7981 & 0.9058 & 0.8485 & 0.7369 & 0.5776 & 0.8173 \\
+B2 ensemble           & 0.8254 & 0.9046 & 0.8632 & 0.7593 & 0.5972 & 0.8347 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The precision--recall trade-off is also operationally meaningful. B1 is
+conservative: it makes fewer false positives but misses more inundated
+pixels. B2 is more balanced, and the three seeds span a range of
+operating points from precision-oriented (seed 2026) to
+recall-oriented (seed 2028). The ensemble is not the best variant on
+every single metric---seed 2026 has a higher IoU
+(\(0.7691\))---but the ensemble was pre-specified as the probability
+average of all three seeds and was not selected on validation results.
+
+\subsection{Area Estimation Accuracy}
+Table~\ref{tab:q1_area} reports the area metrics. B0a over-predicts total
+inundated area by a large margin (WAPE \(1.3401\), Global SRE
+\(+1.3400\)). Water exclusion in B0b roughly halves the absolute error
+(WAPE \(0.7414\)), and B1 reduces it to \(0.2036\), but B1 now
+\emph{under}-estimates net area on this split (Global SRE
+\(-0.1931\)). B2 ensemble attains WAPE \(0.1346\), Global RAE
+\(0.0959\), and Global SRE \(+0.0959\); the conditional median RAE is
+\(0.1347\). The signed net error therefore changes direction between
+B1 and B2, and it also changes across B2 seeds (seed 2026
+\(-0.0426\), seed 2027 \(+0.0988\), seed 2028 \(+0.1350\)). The
+validation evidence does not support a general claim that B2
+systematically over- or under-estimates flood area; it supports the
+narrower statement that the ensemble reduces the magnitude of area
+error on this split.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Area metrics on the validation split; the area-count columns
+(Zero-GT FP and \(\Sigma\Delta A\)) are in pixels. WAPE and Global RAE
+are non-negative; Global SRE retains the
+sign (positive = net overestimation). Median RAE uses tiles with true
+area at least \(1\%\) of a tile. Zero-GT FP is the mean predicted area
+on the single zero-ground-truth tile. \(\Sigma\Delta A\) is the signed
+total area error.}
+\label{tab:q1_area}
+\begin{tabular}{lrrrrrr}
+\toprule
+Method & WAPE & Global RAE & Global SRE & Median RAE & Zero-GT FP & \(\Sigma\Delta A\) \\
+\midrule
+B0a (SAR Otsu)        & 1.3401 & 1.3400 & $+1.3400$ & 1.6856 & 128.0 & $+2{,}477{,}045$ \\
+B0b (SAR + water excl.) & 0.7414 & 0.7412 & $+0.7412$ & 0.9583 & 37.0 & $+1{,}370{,}091$ \\
+B1 (random forest)    & 0.2036 & 0.1931 & $-0.1931$ & 0.2589 & 0.0 & $-356{,}949$ \\
+B2 seed 2026          & 0.0923 & 0.0426 & $-0.0426$ & 0.1014 & 0.0 & $-78{,}775$ \\
+B2 seed 2027          & 0.1421 & 0.0988 & $+0.0988$ & 0.1417 & 0.0 & $+182{,}612$ \\
+B2 seed 2028          & 0.1675 & 0.1350 & $+0.1350$ & 0.1945 & 0.0 & $+249{,}617$ \\
+B2 ensemble           & 0.1346 & 0.0959 & $+0.0959$ & 0.1347 & 0.0 & $+177{,}244$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The zero-ground-truth result must be read with care: only one validation
+tile has \(A^{\mathrm{true}}=0\). Both B1 and B2 predict zero area on
+this tile, but this is weak evidence about false alarms in dry scenes.
+The quantity is retained because it is part of the pre-registered
+protocol and because the Q2 analysis will need a larger zero-inundation
+sample to make a stronger claim.
+
+\subsection{Stability of the Three-Seed Ensemble}
+Table~\ref{tab:q1_seeds} summarizes the seed variability of B2. The IoU
+mean is \(0.7511\) with a standard deviation of \(0.0164\), and the
+WAPE mean is \(0.1340\) with a standard deviation of \(0.0383\). The
+ensemble IoU \(0.7593\) lies above the seed mean but within the
+seed range, so the ensemble should be interpreted as a variance-reduced
+operating point rather than as a uniformly dominant model. The Global
+SRE is particularly unstable across seeds: its mean is \(0.0637\) with
+a standard deviation of \(0.0938\), and its sign changes, which is the
+main reason why the paper avoids a directional bias claim. The
+ensemble's Brier score (\(0.032122\)) is lower than that of every
+individual seed, while its ACE (\(0.012832\)) is close to the best
+single seed (\(0.012338\) for seed 2028).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{B2 three-seed stability on the validation split. Standard
+deviations use the sample convention (ddof=1). The per-seed columns
+list seeds 2026, 2027, and 2028.}
+\label{tab:q1_seeds}
+\begin{tabular}{lrrrr}
+\toprule
+Metric & Mean & Std & Seed 2026 & Seed 2027 / 2028 \\
+\midrule
+IoU                  & 0.7511 & 0.0164 & 0.7691 & 0.7474 / 0.7369 \\
+F1                   & 0.8578 & 0.0107 & 0.8695 & 0.8554 / 0.8485 \\
+WAPE                 & 0.1340 & 0.0383 & 0.0923 & 0.1421 / 0.1675 \\
+Global SRE           & 0.0637 & 0.0938 & $-0.0426$ & $+0.0988$ / $+0.1350$ \\
+Median RAE           & 0.1459 & 0.0467 & 0.1014 & 0.1417 / 0.1945 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Uncertainty of Model Differences}
+Table~\ref{tab:q1_bootstrap} reports paired block-bootstrap
+comparisons. All four IoU differences have confidence intervals that
+exclude zero. For the central comparison B2 ensemble versus B1, the
+\(\Delta\mathrm{IoU}\) is \(0.0541\) with a \(95\%\) interval
+\([0.0278,\,0.0914]\), and the relative improvement of Global RAE is
+\(50.34\%\); both exceed the pre-registered MME. The WAPE improvement,
+however, is \(0.0690\) with an interval
+\([-0.0067,\,0.1670]\) that includes zero. We therefore claim an
+improvement in overlap and in net area error, but not a comprehensive
+improvement in absolute area error. The three bootstrap scales
+(13 blocks, 42 five-kilometre units, and 165 tiles;
+Table~\ref{tab:q1_bootstrap_scales}) give consistent
+\(\Delta\mathrm{IoU}\) intervals, which increases confidence that the
+block-level result is not an artefact of using only 13 clusters.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Paired spatially blocked bootstrap comparisons (2{,}000
+resamples; \(95\%\) percentile intervals). For each comparison
+\(B\) versus \(A\), \(\Delta\mathrm{IoU}=\mathrm{IoU}_B-\mathrm{IoU}_A\)
+and WAPE improvement \(=\mathrm{WAPE}_A-\mathrm{WAPE}_B\); positive
+values favour \(B\). The point estimates are reported separately from
+the bootstrap means.}
+\label{tab:q1_bootstrap}
+\begin{tabular}{lrr}
+\toprule
+Comparison \(B\) vs.\ \(A\) & \(\Delta\mathrm{IoU}\) & WAPE improvement \\
+\midrule
+B0b vs.\ B0a              & $0.1311\;[0.0929,\,0.1670]$ & $0.5987\;[0.3581,\,1.0199]$ \\
+B1 vs.\ B0b               & $0.1581\;[0.1282,\,0.1852]$ & $0.5378\;[0.3764,\,0.7671]$ \\
+B2 ensemble vs.\ B1       & $0.0541\;[0.0278,\,0.0914]$ & $0.0690\;[-0.0067,\,0.1670]$ \\
+B2 ensemble vs.\ B0a      & $0.3433\;[0.2885,\,0.3964]$ & $1.2055\;[0.8218,\,1.8703]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Bootstrap-scale sensitivity for B2 ensemble versus B1. The
+point estimate is identical by construction; only the resampling unit
+and interval change.}
+\label{tab:q1_bootstrap_scales}
+\begin{tabular}{lrr}
+\toprule
+Scale & Clusters & \(\Delta\mathrm{IoU}\) point estimate [95\% CI] \\
+\midrule
+10 km block & 13  & $0.0541\;[0.0278,\,0.0914]$ \\
+5 km sub-block & 42 & $0.0541\;[0.0336,\,0.0805]$ \\
+Tile & 165 & $0.0541\;[0.0361,\,0.0741]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Performance across Inundation-Intensity Levels}
+Table~\ref{tab:q1_intensity} stratifies performance by true inundation
+proportion. IoU increases and WAPE decreases monotonically with
+inundation level for both B1 and B2. For B2, IoU rises from \(0.1763\)
+in the \((0,1\%]\) bin to \(0.8937\) in the \(>30\%\) bin, while WAPE
+falls from \(0.8084\) to \(0.0618\). B2 improves over B1 in every
+non-empty bin; the largest IoU gain occurs in the lowest non-empty bin
+(\(0.0613\) to \(0.1763\)), while the largest absolute WAPE gain occurs
+in the \((1\%,10\%]\) bin (\(0.4550\) to \(0.3186\)). The very-low-inundation bin remains
+the weakest regime: small patches are easily fragmented or missed, and
+a handful of pixels can dominate the relative error. The zero bin
+contains a single tile, so its zero-GT false-positive value of zero
+for both methods is only descriptive and is not used to claim robust
+dry-scene performance.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Validation performance by true inundation-intensity bin.
+The zero bin has one tile; IoU and RAE are undefined there and are
+shown as ``--''. B1 and B2 are the only methods included for
+compactness, as they bracket the main comparison.}
+\label{tab:q1_intensity}
+\begin{tabular}{llrrrr}
+\toprule
+Method & Bin & \(n\) & IoU & WAPE & Median RAE \\
+\midrule
+B1 & zero                 & 1  & --     & --     & --     \\
+B1 & $(0,1\%]$            & 14 & 0.0613 & 0.8418 & 0.0000 \\
+B1 & $(1\%,10\%]$         & 58 & 0.4198 & 0.4550 & 0.5013 \\
+B1 & $(10\%,30\%]$        & 66 & 0.6249 & 0.2575 & 0.2419 \\
+B1 & $>30\%$              & 26 & 0.8538 & 0.0967 & 0.1000 \\
+\midrule
+B2 & zero                 & 1  & --     & --     & --     \\
+B2 & $(0,1\%]$            & 14 & 0.1763 & 0.8084 & 0.0000 \\
+B2 & $(1\%,10\%]$         & 58 & 0.5221 & 0.3186 & 0.2804 \\
+B2 & $(10\%,30\%]$        & 66 & 0.6994 & 0.1666 & 0.1109 \\
+B2 & $>30\%$              & 26 & 0.8937 & 0.0618 & 0.0609 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{False Positives and False Negatives by Land-Cover Proxy}
+Table~\ref{tab:q1_landcover} decomposes the B2 ensemble's errors using
+the pre-disaster optical land-cover proxy. The built/bare class is the
+dominant source of false positives: it accounts for \(60.31\%\) of all
+FP pixels and contributes a net area error of \(+150{,}953\) pixels.
+This is consistent with wet impervious surfaces, mixed pixels, and
+speckle along built-up edges being mistaken for inundation. In
+contrast, the water class has slightly more FN than FP
+(\(46{,}965\) versus \(44{,}450\)), yielding a net error of
+\(-2{,}515\) pixels; the model tends to under-segment some
+water-adjacent inundation. Vegetation and transition classes contribute
+positive net errors (\(+12{,}210\) and \(+17{,}714\) pixels), and shadow
+contributes a small negative term (\(-1{,}118\)). The class-wise terms
+sum exactly to the total signed error \(FP-FN=+177{,}244\) pixels,
+confirming the decomposition identity.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{B2 ensemble FP/FN decomposition by pre-disaster land-cover
+proxy on the validation split. FP/FN shares are relative to total FP
+and FN, respectively. The proxy is derived from pre-disaster optical
+imagery and is not ground-truth land-use/land-cover. The class-wise
+\(\Delta A\) values sum to \(FP-FN\).}
+\label{tab:q1_landcover}
+\begin{tabular}{lrrrrr}
+\toprule
+Proxy class & FP (px) & FN (px) & \(\Delta A\) (px) & FP share & FN share \\
+\midrule
+Water        & 44{,}450  & 46{,}965 & $-2{,}515$  & 0.1257 & 0.2663 \\
+Vegetation   & 38{,}546  & 26{,}336 & $+12{,}210$ & 0.1090 & 0.1493 \\
+Built/bare   & 213{,}258 & 62{,}305 & $+150{,}953$ & 0.6031 & 0.3533 \\
+Shadow       & 437       & 1{,}555  & $-1{,}118$  & 0.0012 & 0.0088 \\
+Transition   & 56{,}924  & 39{,}210 & $+17{,}714$ & 0.1610 & 0.2223 \\
+\midrule
+Total        & 353{,}615 & 176{,}371 & $+177{,}244$ & 1.0000 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A \(\pm10\%\) perturbation of the proxy thresholds changes the
+class-wise net errors by at most \(29{,}330\) pixels. The qualitative
+conclusion---that built/bare surfaces dominate commission error while
+water-adjacent boundaries contribute omission error---is therefore
+stable under this sensitivity test, although the exact class shares
+should not be over-interpreted.
+
+\subsection{Boundary Accuracy and Probability Calibration}
+Table~\ref{tab:q1_boundary_cal} reports boundary and calibration
+metrics. B2 improves Boundary IoU from \(0.2987\) (B1) to \(0.3856\)
+and NSD from \(0.6555\) to \(0.7746\), indicating that the deep model
+is not merely filling the interior of large patches but also localizing
+their edges better. The Brier score decreases from \(0.039210\) (B1) to
+\(0.032122\) (B2 ensemble), and ACE decreases from \(0.020448\) to
+\(0.012832\). The calibration improvement is modest in absolute terms
+but consistent with the ensemble construction: probability averaging
+reduces variance and makes the output more reliable for downstream
+thresholding and uncertainty propagation.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Boundary accuracy and probability calibration on the
+validation split. Boundary width is 2 pixels and NSD tolerance is
+2 pixels. \(n_{\mathrm{valid}}\) excludes undefined boundary cases.
+Brier/ACE use 15 equal-width bins over all validation pixels.}
+\label{tab:q1_boundary_cal}
+\begin{tabular}{lrrrrr}
+\toprule
+Method & Boundary IoU & NSD & \(n_{\mathrm{valid}}\) & Brier & ACE \\
+\midrule
+B0a (SAR Otsu)          & 0.1874 & 0.4957 & 164 & 0.235476 & 0.235476 \\
+B0b (SAR + water excl.) & 0.2408 & 0.5695 & 164 & 0.137161 & 0.137161 \\
+B1 (random forest)      & 0.2987 & 0.6555 & 160 & 0.039210 & 0.020448 \\
+B2 ensemble             & 0.3856 & 0.7746 & 163 & 0.032122 & 0.012832 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Threshold Sensitivity}
+The decision thresholds were selected only on training OOF data. For B1,
+the selected threshold is \(0.49\), with a sampled OOF IoU of
+\(0.7499\); moving the threshold within \(0.49\)--\(0.51\) changes
+the OOF IoU only from \(0.7499\) to \(0.7493\). For B2, the selected
+threshold is \(0.20\), with a fold-0 OOF IoU of \(0.7485\); the
+neighbouring value \(0.19\) is effectively tied, and thresholds from
+\(0.21\) to \(0.25\) change the OOF IoU only between \(0.7484\) and
+\(0.7476\). The validation performance is therefore not the result of a
+knife-edge threshold choice, although the threshold was necessarily
+selected on a single training fold for B2 and on sampled pixels for
+B1. These are acknowledged limitations, not evidence of leakage.
+
+\subsection{Summary of the Q1 Findings}
+Four conclusions organize the subsequent problems.
+\begin{enumerate}
+  \item \textbf{Both physical priors and learned representations
+  matter.} Excluding pre-existing water adds \(0.1311\) IoU, classical
+  features add \(0.1581\), and the U-Net adds \(0.0541\). The
+  improvements are complementary rather than substitutes.
+  \item \textbf{Overlap and net area improve, but absolute area error
+  improvement is not yet conclusive.} The B2 versus B1
+  \(\Delta\mathrm{IoU}\) interval excludes zero and the Global RAE
+  relative improvement is \(50.34\%\), whereas the WAPE improvement
+  interval crosses zero. The paper therefore reports both families and
+  does not collapse them into a single claim.
+  \item \textbf{Errors concentrate in low-inundation and built/bare
+  regimes.} The largest area errors occur in the \((0,1\%]\) and
+  \((1\%,10\%]\) bins, and built/bare surfaces account for \(60.31\%\)
+  of false-positive pixels. These two regimes are the primary targets
+  for the fusion model in Problem~2.
+  \item \textbf{Uncertainty is spatially structured and must be carried
+  forward.} Block-bootstrap intervals are wide relative to the central
+  effect, the signed area bias is seed-dependent, and only one
+  zero-inundation tile is available. Problem~2 must therefore evaluate
+  improvements with paired uncertainty intervals and must propagate
+  them into the intensity classes rather than reporting point estimates
+  alone.
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+

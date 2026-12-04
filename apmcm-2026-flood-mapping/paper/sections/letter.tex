@@ -1,0 +1,50 @@
+% Q5 Letter of Recommendations (to accompany the modeling paper)
+\section{Letter of Recommendations to the Local Emergency Management Authority}
+\label{sec:letter}
+
+\noindent\textbf{To:} Hengzhou City Emergency Management Bureau, Nanning, Guangxi Zhuang Autonomous Region, China
+
+\noindent\textbf{Subject:} Satellite-based flood monitoring, disaster-information updating, and scientific allocation of relief resources during the July 2026 flood event
+
+\noindent Dear Sir or Madam,
+
+We are a modeling team that has applied a fused optical--SAR deep-learning pipeline to the flood process occurring around July 6, 2026, in Hengzhou City. Using Sentinel-2 L2A imagery acquired on July 13, 2026, Sentinel-1 RTC imagery acquired on July 16, 2026, and the frozen five-channel segmentation model developed for Problems 1--2, we quantified newly inundated areas and their exposure, and we solved a capacity-constrained depot-siting problem. Based on these results, we respectfully offer the following recommendations.
+
+\subsection*{1. Strengthen satellite-based flood monitoring}
+
+\begin{enumerate}
+  \item \textbf{Adopt a dual-source schedule.} Optical Sentinel-2 (10~m) should be acquired on every cloud-free overpass, while Sentinel-1 RTC (10~m) should be used as the all-weather backbone. The two sources are complementary: during our processing window only 70.6\% of the city area (2{,}438.6 of 3{,}452.8~km$^2$) had cloud-free five-channel observations, whereas SAR coverage was complete.
+  \item \textbf{Deploy the validated segmentation model operationally.} The frozen three-seed ensemble (threshold 0.31) achieved an out-of-fold IoU of 0.76 and F1 of 0.86 on the training domain. It should be run within 24~h of each new SAR acquisition, producing both a probability layer and a binary inundation layer.
+  \item \textbf{Report areas with uncertainty intervals.} For the July event our ensemble estimates 12.05~km$^2$ of newly inundated area (three-seed range 7.2--14.5~km$^2$; threshold range 7.8--16.4~km$^2$ for $\tau \in [0.20, 0.50]$), i.e.\ 0.35\% of the city area, in addition to 120.3~km$^2$ of pre-existing water bodies. Decisions should be based on these intervals, not on single point values.
+\end{enumerate}
+
+\subsection*{2. Improve disaster-information updates}
+
+\begin{enumerate}
+  \item \textbf{Update the inundation map at every SAR pass.} Because the two available scenes were acquired 7--10 days after the flood peak, the reported area represents the recession-phase residual and should be refreshed as soon as new imagery arrives.
+  \item \textbf{Flag low-observation cells.} About 871 of the 3{,}452 one-kilometer assessment cells had less than 50\% cloud-free coverage; their inundation estimates are lower bounds and should be marked ``low-confidence'' in operational dashboards.
+  \item \textbf{Maintain a permanent-water baseline.} NDWI-derived pre-existing water bodies (about 120~km$^2$) provide a stable denominator against which newly inundated areas can be tracked over successive events.
+\end{enumerate}
+
+\subsection*{3. Allocate relief resources scientifically}
+
+\begin{enumerate}
+  \item \textbf{Pre-position five supply depots.} Our capacity-constrained $p$-median model selects depots at grid units Hz\_060\_048 (northeast), Hz\_013\_033 (west), Hz\_052\_051 (urban north), Hz\_066\_032 (southeast) and Hz\_028\_020 (southwest). The five depots cover all 173 demand cells with a mean service distance of about 8~km and a capacity of 15{,}570 relief packs per day each.
+  \item \textbf{Scale to seven depots if resources allow.} Sensitivity analysis shows that increasing $K$ from 5 to 7 reduces the weighted demand--distance objective from 408{,}651 to 378{,}986 (about 7\%), and cuts the worst-case service distance from 34~km to 23~km.
+  \item \textbf{Keep a 20\% capacity buffer.} Tightening capacity from 1.2 to 1.0 times the mean load increases the objective by 56\% (to 635{,}857) and pushes the worst service distance to 50~km; a buffer of at least 20\% is therefore advisable.
+\end{enumerate}
+
+\subsection*{4. Implementation conditions and scope of applicability}
+
+\begin{enumerate}
+  \item The monitoring workflow requires access to Sentinel-2 L2A and Sentinel-1 RTC products and a computing unit capable of grid inference over roughly $9{,}100 \times 7{,}700$ pixels (minutes on a single GPU).
+  \item The area estimates are valid for the study-domain imagery statistics; they should not be interpreted as accuracy claims in the absence of ground-truth labels.
+  \item The depot recommendations assume Euclidean travel and uniform one pack per person per day; road-network routing and terrain passability should be incorporated when local data become available.
+  \item The framework is transferable to other county-level flood events with similar optical--SAR availability, but the model threshold and intensity thresholds should be re-validated on each new domain.
+\end{enumerate}
+
+\noindent We would be pleased to provide the full processing chain, manifest files, and reproducible scripts for operational adoption.
+
+\vspace{0.8em}
+\noindent Sincerely,\\
+\noindent The 2026 APMCM Modeling Team

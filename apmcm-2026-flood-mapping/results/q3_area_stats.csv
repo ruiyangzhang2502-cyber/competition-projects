@@ -1,0 +1,2 @@
+unit_id,area_km2,net_increase_km2,ratio,ci_low,ci_high,source,date
+Hengzhou,3452.8116,12.0457,0.003489,7.2221,14.4716,S2_L2A_20260713+S1RTC_20260716,2026-07-13/2026-07-16

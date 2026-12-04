@@ -1,0 +1,159 @@
+% =====================================================================
+% 04_q2_fusion.tex --- Problem 2: fusion model (A3) + intensity grading
+% All numbers trace to models/q2_a3/* (frozen A3 package) and
+% results/A/q2_grade_robustness.csv.
+% =====================================================================
+
+\section{Problem 2: Multi-Source Fusion and Inundation Intensity Grading}
+\label{sec:q2}
+
+\subsection{Fusion Model and Operating Point}
+\label{sec:q2_model}
+
+Problem~1 showed that the dominant failure modes are false positives
+over pre-existing dark water and wet/built surfaces, and area
+under-estimation in low-inundation scenes. Problem~2 therefore fuses
+the pre-disaster optical prior and the post-disaster SAR observation in
+a single five-channel segmentation network, designated A3, and freezes
+it as the operational model for Problems~3--5.
+
+\paragraph{Input and architecture.}
+The input tensor concatenates the four optical bands (B, G, R, NIR) of
+the pre-disaster scene with the post-disaster SAR backscatter as a fifth
+channel; each channel is standardized with statistics fitted on the 608
+training tiles only (channel means \(55.69, 65.35, 71.71, 116.26,
+110.35\) and standard deviations \(24.37, 28.54, 35.16, 49.22, 73.55\)
+on the 0--255 DN scale). The segmentation backbone is the compact
+encoder--decoder U-Net of Figure~\ref{fig:model}: three encoder stages
+(16/32/64 channels), a 128-channel bottleneck, symmetric transposed-conv
+decoders, and skip concatenation, giving \(0.48\) M parameters and
+\(256\times256\) inference windows. Training minimizes a BCE
+(positive-weighted) plus Dice objective for a fixed budget of 25 epochs
+per seed, with seeds \(2026, 2027, 2028\); no validation-based early
+stopping is used, so the validation split remains an honest acceptance
+set.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../figures/fig_model.pdf}
+  \caption{Architecture of the frozen five-channel SmallUNet (A3). The
+  five input channels are B, G, R, NIR, and post-disaster SAR; skip
+  connections concatenate encoder features into the matching decoder
+  stage.}
+  \label{fig:model}
+\end{figure}
+
+\paragraph{Threshold selection and out-of-fold performance.}
+The operating threshold is selected only on the training folds: a
+five-fold out-of-fold (OOF) experiment holds out fold~0 (121 training
+tiles), trains on the remaining folds, sweeps
+\(\tau\in[0.10,0.80]\) in steps of \(0.01\), and chooses the threshold
+that maximizes OOF IoU. The sweep is unimodal with a broad plateau
+(Table~\ref{tab:q2_sweep}); the selected operating point is
+\(\tau=0.31\), at which the OOF metrics are IoU \(0.7614\), F1
+\(0.8645\), and WAPE \(0.1538\).
+
+\begin{table}[htbp]
+  \centering
+  \caption{A3 Out-of-fold metrics around the operating point
+  (train fold-0 held out; metric version q2\_v0.1).}
+  \label{tab:q2_sweep}
+  \begin{tabular}{ccccc}
+    \toprule
+    Threshold \(\tau\) & IoU & F1 & WAPE & Role \\
+    \midrule
+    0.20 & 0.7553 & 0.8606 & 0.1839 & permissive \\
+    0.25 & 0.7594 & 0.8632 & 0.1645 & plateau \\
+    \textbf{0.31} & \textbf{0.7614} & \textbf{0.8645} & \textbf{0.1538} & \textbf{operating point} \\
+    0.40 & 0.7492 & 0.8566 & 0.1661 & conservative \\
+    0.50 & 0.7287 & 0.8431 & 0.1941 & conservative \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Two cautions apply. First, these are OOF (train-fold) statistics,
+whereas the Problem~1 numbers are validation statistics; the two metric
+families are therefore not directly comparable and are never mixed in a
+single claim. Second, the plateau is asymmetric---raising \(\tau\)
+penalizes recall faster than lowering it penalizes precision---so the
+operating point is deliberately placed on the recall-favoring side of
+the plateau. The three seeds are retained as an ensemble for
+Problems~3--5; their disagreement supplies a model-based uncertainty
+band where no ground truth exists.
+
+\subsection{Four-Level Inundation Intensity Grading}
+\label{sec:q2_grade}
+
+Following the Problem~2 requirement, intensity is graded by the
+\emph{proportion} of newly inundated area in the assessment unit,
+\(r = A_{\mathrm{new}}/A_{\mathrm{unit}}\), with area
+\(A_{\mathrm{new}}\) entering through the same thresholded class map:
+
+\begin{center}
+\begin{tabular}{llc}
+  \toprule
+  Level & Label & Inundation proportion \(r\) \\
+  \midrule
+  0 & none & \(r \le 1\%\) \\
+  1 & general & \(1\% < r \le 5\%\) \\
+  2 & relatively strong & \(5\% < r \le 20\%\) \\
+  3 & strong to extremely strong & \(r > 20\%\) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Proportion-based thresholds are scale-free and transferable across
+assessment units of different size, and the four thresholds map the
+contest's four verbal levels onto monotone bands. Area itself remains
+reported alongside the class so that a large unit cannot hide a small
+absolute loss behind a large proportion (and vice versa).
+
+\paragraph{Propagation of recognition uncertainty into the classes.}
+Because the class of a unit is a deterministic function of \(r\), and
+\(r\) inherits both seed and threshold uncertainty from
+Problem~3, we propagate the operating-point uncertainty by scaling the
+measured unit-level ratios with the area ratio between each alternative
+threshold and the operating point
+(\(A(\tau=0.25)/A(0.31)=1.158\), \(A(0.35)/A(0.31)=0.911\), etc.; this
+scale-factor approximation assumes that the threshold affects the total
+area primarily in proportion, which is the first-order behavior observed
+in the sweep). Table~\ref{tab:grade_robustness} reports the resulting
+level migrations.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Sensitivity of intensity classes to the recognition threshold
+  (scale-factor propagation; 173 units with \(r>0\) at the operating
+  point).}
+  \label{tab:grade_robustness}
+  \begin{tabular}{cccccc}
+    \toprule
+    \(\tau\) & Area (km\(^2\)) & Scale factor & Upgraded & Downgraded & Changed \\
+    \midrule
+    0.20 & 16.39 & 1.361 & 43 & 0 & 43 \\
+    0.25 & 13.94 & 1.158 & 13 & 0 & 13 \\
+    \textbf{0.31} & \textbf{12.05} & 1.000 & 0 & 0 & 0 \\
+    0.35 & 10.97 & 0.911 & 0 & 12 & 12 \\
+    0.40 & 9.85 & 0.818 & 0 & 35 & 35 \\
+    0.50 & 7.81 & 0.648 & 0 & 76 & 76 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Within a \(\pm 0.04\) perturbation of the operating threshold, at most
+\(13/173 = 7.5\%\) of the affected units change class, and the changes
+are one-directional and confined to the lower boundary; beyond that
+band, class assignments degrade quickly. This quantifies the
+Problem~2 requirement: intensity classes are trustworthy only at the
+precision of the underlying area estimate, and the uncertainty band
+should be reported with the grading---which is why Problems~4--5 use
+scores and ranks of the high-risk band rather than single-point class
+labels.
+
+\paragraph{Model evaluation note.}
+The delivered freeze package contains the final fused model, its
+operating threshold, and the threshold sweep, but not a stage-by-stage
+fusion ablation (physical indices \(\to\) dual-stream \(\to\)
+probability-level fusion). The paper therefore reports the frozen model
+and its protocol honestly and does not claim per-stage increments that
+cannot be traced to delivered artifacts.

@@ -1,0 +1,115 @@
+{
+  "task": "A-Q4-01/02",
+  "metrics_version": "q4_v0.1",
+  "split_sha256": "b2177d13c6bd7732515bd3b7fdc6ae26ea8f790aafd6a8f7c9fd58b2b3255122",
+  "grid": {
+    "crs": "EPSG:32649",
+    "res_m": 1000.0,
+    "nx": 91,
+    "ny": 77,
+    "x0": 270000.0,
+    "y0": 2485000.0,
+    "units_valid": 3452
+  },
+  "inputs": {
+    "q3_class_map": {
+      "path": "data/processed/A/q3/q3_inundation_map.tif",
+      "sha256": "952d477ff582bb51987043694f162c6bf9d7ac0e40486709417b2bc091118c96"
+    },
+    "worldpop": {
+      "path": "data/raw/worldpop/chn_ppp_2020_1km_Aggregated.tif",
+      "sha256": "48cdcd7217cd88e877b2de2cdae027cafe1b12684ecd90c0053cdd4bdbb54f83",
+      "meta": {
+        "src_px_area_km2": 0.7902603482176384,
+        "window": [
+          4223,
+          3648,
+          107,
+          85
+        ]
+      },
+      "license": "WorldPop CC BY 4.0",
+      "year": 2020,
+      "resolution": "1 km"
+    },
+    "osm": {
+      "dir": "data/raw/osm/blocks",
+      "stats": {
+        "buildings": 863,
+        "road_ways": 5685,
+        "road_total_km_est": 7496.2,
+        "hospitals": 4,
+        "schools": 23,
+        "shelters_osm": 0
+      },
+      "license": "ODbL 1.0",
+      "fetched": "2026-11"
+    }
+  },
+  "weighting_main": {
+    "ratio": 0.3,
+    "pop": 0.25,
+    "bldg": 0.15,
+    "road": 0.1,
+    "inten": 0.1,
+    "fac": 0.1
+  },
+  "weighting_alt": {
+    "ratio": 0.2,
+    "pop": 0.35,
+    "bldg": 0.15,
+    "road": 0.1,
+    "inten": 0.1,
+    "fac": 0.1
+  },
+  "intensity_thresholds_ratio_region": [
+    0.0,
+    0.01,
+    0.05,
+    0.2,
+    ">0.20"
+  ],
+  "intensity_labels": [
+    "none",
+    "general(0-1%]",
+    "relatively_strong(1-5%]",
+    "strong(5-20%]",
+    "extremely_strong(>20%)"
+  ],
+  "score_scale": "0-100 (weighted normalized)",
+  "sensitivity": [
+    {
+      "scheme": "W_ALT_ratio020_pop035",
+      "spearman_vs_main": 0.9932,
+      "top10_overlap": 8,
+      "top10_overlap_pct": 80.0,
+      "top1_unit": "Hz_052_052",
+      "sum_score": 63699.23
+    },
+    {
+      "scheme": "W_MAIN_normP90",
+      "spearman_vs_main": 0.9862,
+      "top10_overlap": 3,
+      "top10_overlap_pct": 30.0,
+      "top1_unit": "Hz_014_036",
+      "sum_score": 76964.376
+    },
+    {
+      "scheme": "W_MAIN_ratio_obs",
+      "spearman_vs_main": 0.9957,
+      "top10_overlap": 2,
+      "top10_overlap_pct": 20.0,
+      "top1_unit": "Hz_029_035",
+      "sum_score": 57994.022
+    }
+  ],
+  "sum_populated": 2239452.0,
+  "sum_pop_in_units": 974041.0,
+  "contains_test": false,
+  "created": "2026-11-29T22:02:32Z",
+  "notes": [
+    "OSM coverage of buildings/facilities is sparse in rural China; counts are lower bounds.",
+    "Schools used as shelter proxy where OSM shelter records are absent.",
+    "No DEM (deferred by G2-A); terrain factor excluded."
+  ]
+}

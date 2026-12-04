@@ -1,0 +1,89 @@
+% =====================================================================
+% 08_evaluation.tex --- model evaluation, limitations, outlook
+% =====================================================================
+
+\section{Model Evaluation and Discussion}
+\label{sec:evaluation}
+
+\subsection{Strengths}
+\begin{enumerate}
+  \item \textbf{A leakage-controlled, multi-metric recognition protocol.}
+  Problem~1 was sealed behind a block-based split with a registered SHA,
+  evaluated on pixel, area, and boundary metrics separately, and
+  independently recomputed (216 checks) before any downstream task was
+  started. Recognition claims never migrate into the test subset.
+  \item \textbf{An end-to-end uncertainty chain.} The operating
+  threshold, the three-seed ensemble, and the threshold sweep each
+  produce an explicit band; those bands propagate into the area
+  estimate, the intensity classes, the composite ranking, and finally
+  the depot plan, which is re-optimizable whenever a new map arrives.
+  \item \textbf{Data provenance discipline.} Every input layer---Sentinel-2,
+  Sentinel-1, OSM, WorldPop, and the frozen model package---carries a
+  registered source, date, license, and SHA-256; the study-area
+  denominator is recovered from the OSM boundary to within
+  \(0.01~\mathrm{km}^2\).
+  \item \textbf{Cross-source consistency checks.} The model output is
+  99.6\% contained in an independent Sentinel-1 dark-water mask, and
+  the composite scores are stable at \(\rho\ge0.986\) under weight and
+  normalization perturbations.
+\end{enumerate}
+
+\subsection{Limitations}
+\begin{enumerate}
+  \item \textbf{Temporal alignment.} The approved Hengzhou acquisitions
+  post-date the flood peak, and no pre-event optical scene is
+  available; the reported 12.05~km\(^2\) is a recession-window change,
+  not a peak-inundation estimate, and the optical channels see a
+  distribution shifted from the training prior.
+  \item \textbf{Absence of ground truth.} No pixel-level validation
+  exists for Hengzhou; all area statements carry model-based intervals
+  only.
+  \item \textbf{Cloud gaps.} 29.4\% of the study area lacks valid
+  five-channel observation; results there are lower bounds, and 871
+  assessment cells have observation fractions below 50\%.
+  \item \textbf{Exposure-data sparsity.} OSM building and facility
+  coverage in the study area is very sparse (316 buildings, zero
+  hospitals, zero shelters inside Hengzhou). Building and facility
+  indicators are lower bounds; the school-as-shelter proxy is an
+  explicit assumption, and effective composite weights concentrate on
+  inundation, population, and road exposure.
+  \item \textbf{Cross-sensor SAR harmonization and Euclidean distances.}
+  The VV dB stretch and the Euclidean travel metric are registered
+  approximations; road-network routing and a radar-specific
+  normalization study would strengthen both the area map and the depot
+  plan.
+  \item \textbf{Single event, single threshold.} The operating threshold
+  0.31 is inherited from the training domain and purposely frozen; a
+  new event or sensor configuration should re-validate it.
+\end{enumerate}
+
+\subsection{Possible Improvements}
+Beyond closing the data gaps above, three extensions are natural:
+(i) a full stage-by-stage fusion ablation once the delivered artifacts
+allow it, to attribute the fusion gain to specific modules;
+(ii) a probabilistic post-processing layer (e.g.\ conformal or Bayesian
+calibration) that converts the seed/threshold envelope into calibrated
+predictive intervals; and (iii) a multi-event evaluation that treats
+the Hengzhou case as one draw from a distribution of flood events,
+turning the current intervals into error-frequency guarantees.
+
+\subsection{Scope of Applicability}
+The pipeline is designed for county-scale flood response with
+satellite data of Sentinel-2/1 class: optical-SAR co-registration,
+frozen-model inference in minutes on a single GPU, 1 km exposure
+aggregation, and a capacitated facility-siting solve in seconds. The
+framework transfers to other flood events where (a) optical and SAR
+scenes bracket the event window, (b) a population layer and an OSM
+extract are available, and (c) the assessment unit can be chosen at
+1 km. The intensity thresholds and the operating threshold remain
+domain parameters that should be re-validated on each new study area.
+
+\subsection{Conclusion}
+This paper carries a flood event from satellite pixels to a dispatch
+plan: a sealed recognition protocol, a frozen five-channel fusion
+model, a Hengzhou application with explicit uncertainty, a 1 km
+exposure-and-intensity assessment, and a capacity-constrained depot
+siting with sensitivity-tested robustness. The central lesson is
+quantitative discipline: at every step we report the band of what the
+data support, and every downstream decision is built to absorb that
+band rather than to hide it.

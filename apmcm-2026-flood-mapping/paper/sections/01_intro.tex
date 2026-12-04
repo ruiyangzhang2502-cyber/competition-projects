@@ -1,0 +1,217 @@
+% =====================================================================
+% 01_intro.tex --- Introduction (Q1 final-candidate)
+% APMCM 2026 Problem A: Flood Disaster Assessment and Emergency Rescue
+% Optimization Based on Image Recognition
+%
+% Status: Q1 final-candidate; A-PAPER-01-QA passed 2026-11-30.
+% Scope: background, problem restatement, key challenges, roadmap.
+% - This file contains no test-set results.
+% - References remain pending; they must be inserted at assembly from a
+%   verified bibliography.
+% - Labels are reserved for later cross-references.
+% =====================================================================
+
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Background and Motivation}
+Flood disasters are among the most destructive natural hazards threatening
+human lives, property, and critical infrastructure. Heavy rainfall and
+dam failures can inundate residential areas, interrupt transportation
+networks, and disable public facilities within a very short period, which
+places severe pressure on population evacuation, medical assistance, and
+the delivery of relief supplies. After a flood event, the first
+operational question is not only \emph{where} flooding occurred, but also
+\emph{how much newly inundated area} was produced, \emph{which land-cover
+types} are associated with the largest detection errors, and \emph{how
+confident} the resulting assessment is. Timely and spatially explicit
+answers to these questions are a prerequisite for allocating limited
+rescue resources to the areas and populations in greatest need.
+
+Traditional ground surveys are often constrained by road damage,
+communication outages, and hazardous field conditions, and therefore
+cannot provide a timely picture during the initial response window. Earth
+observation offers a practical alternative. Optical imagery directly
+reveals surface reflectance and is easy to interpret, but it is frequently
+degraded by clouds and rain during floods. Synthetic aperture radar (SAR)
+operates in all weather and day--night conditions, and open water normally
+appears dark because of specular reflection; however, SAR is affected by
+speckle noise, and dark returns may also originate from pre-existing water
+bodies, wet soils, or shadowed built-up surfaces. These complementary
+strengths and weaknesses motivate a multi-source formulation in which
+pre-disaster optical imagery supplies a static land-surface prior and
+post-disaster SAR supplies the dynamic flood signal.
+
+The 2026 Asia and Pacific Mathematical Contest in Modeling (APMCM)
+Problem~A is set in this context. The contest problem uses the Dongting
+Lake dike breach in Huarong County, Yueyang City, Hunan Province, as a
+representative event: the pre-disaster scene consists of farmland,
+villages, and normal waterways, whereas the post-disaster scene contains
+extensive newly inundated areas. Attachment~1 provides 1{,}000 spatially
+co-registered triplets, each containing a pre-disaster four-band optical
+image, a post-disaster GF-3 HH SAR image, and a binary label mask of
+newly inundated area. No official training/validation/test split is
+provided; the contestant must construct a leakage-controlled split and
+must not use the held-out test labels for model selection. Except for
+Problem~1, additional imagery and reference data may be obtained from
+public sources under explicitly documented provenance.
+
+\subsection{Problem Restatement}
+The contest asks for mathematical models for a specified study area and
+flood event, organized into five connected problems.
+
+\begin{enumerate}
+  \item \textbf{Problem 1 (image recognition).} Using the pre-disaster
+  optical imagery, the post-disaster SAR imagery, and the labels in
+  Attachment~1, perform the necessary preprocessing and develop a model
+  that identifies newly inundated areas on independent samples. Beyond
+  pixel-level accuracy, the model must be evaluated by the estimation
+  error of newly inundated area, the relative area error, and the degree
+  of spatial overlap. The analysis must further quantify how false
+  positives (FP) and false negatives (FN) under different land-cover
+  conditions affect the area estimate, and identify the key factors that
+  influence recognition accuracy.
+
+  \item \textbf{Problem 2 (multi-source fusion and intensity grading).}
+  For the cases where Problem~1 performs poorly or has high uncertainty,
+  investigate multi-source information fusion and model improvement, with
+  the primary objective of reducing area estimation error. On this basis,
+  establish a flood inundation intensity classification that uses newly
+  inundated area and its proportion of the study region as core
+  indicators, define the thresholds for general, relatively strong,
+  strong, and extremely strong inundation, and analyze how recognition
+  errors and their uncertainties propagate to the classification.
+
+  \item \textbf{Problem 3 (Hengzhou application).} Apply the Problem~2
+  model to the flood process around July~6, 2026, in Hengzhou City,
+  Guangxi. Independently determine a study area and select representative
+  pre-flood and during-flood imagery. Separate pre-existing water bodies
+  from newly inundated areas and quantify the newly inundated area, the
+  net increase in inundated area, and the inundated proportion, together
+  with their spatial distribution. No pixel-level ground truth is
+  available for this application, so accuracy claims must be replaced by
+  explicit uncertainty statements.
+
+  \item \textbf{Problem 4 (regional assessment).} Based on the newly
+  inundated areas obtained in Problem~3, obtain publicly available data
+  on population, buildings, roads, hospitals, shelters, terrain, and
+  other relevant factors. Determine appropriate spatial assessment units
+  and build a comprehensive regional flood disaster assessment model
+  whose core indicators include newly inundated area, inundation
+  proportion, and inundation intensity, while also accounting for the
+  exposure of populations and critical facilities.
+
+  \item \textbf{Problem 5 (emergency rescue optimization and
+  recommendations).} Select one well-defined rescue task---rescue site
+  selection, emergency supply allocation, rescue transportation route
+  planning, or resident evacuation arrangement---or propose an
+  equivalent task with a clear operational context. Specify the decision
+  time point, objectives, demand estimation, available resources, and
+  constraints; build the corresponding optimization model; and ensure
+  that the image-recognition and disaster-assessment results are
+  directly incorporated into the rescue decision. Finally, write a
+  recommendation letter to the local emergency management authority
+  covering monitoring, information updating, resource allocation, and
+  the conditions and scope of applicability of the proposed measures.
+\end{enumerate}
+
+\subsection{Key Challenges}
+Several difficulties distinguish this problem from a standard semantic
+segmentation exercise.
+
+\textbf{(i) Severe class imbalance and edge sensitivity.} Newly
+inundated pixels account for only \(18.99\%\) of all labeled pixels.
+Purely pixel-wise accuracy is therefore misleading, and the model must be
+judged by overlap and area criteria. Thin inundation fringes and small
+patches are particularly difficult: a one-pixel boundary shift can change
+the estimated area appreciably, even when the visual result looks
+acceptable.
+
+\textbf{(ii) Existing water versus newly inundated water.} The label
+marks \emph{newly} inundated area. Permanent rivers, ponds, and canals
+also appear dark in SAR and must not be counted as new flooding. This
+makes a single-source SAR threshold structurally insufficient and
+motivates the use of pre-disaster optical indices as a static water-body
+prior.
+
+\textbf{(iii) Spatial autocorrelation and leakage.} The 1{,}000 tiles
+are small crops whose neighbouring tiles share landscape context.
+Random tile-level splitting can place near-duplicate or spatially
+adjacent tiles in different subsets and inflate validation performance.
+The split must therefore be organized at the scene/block level, with a
+buffer and a sealed test subset, and all thresholds and hyperparameters
+must be selected without touching the test labels.
+
+\textbf{(iv) Sensor-specific nuisances.} SAR imagery contains speckle
+noise, while the fourth optical band is stored with an unassociated-alpha
+tag yet carries continuous values; it must be interpreted as a
+near-infrared (NIR) band rather than discarded as transparency. Both
+issues affect the physical indices and the learned features.
+
+\textbf{(v) Area errors are scale dependent and asymmetric.} Relative
+area error is unstable when the true inundated area is close to zero, so
+an unqualified mean of per-tile relative errors can be dominated by a few
+nearly dry tiles. The evaluation must combine an aggregate error, a
+conditional median over sufficiently large events, and a separate metric
+for false alarms on zero-inundation tiles.
+
+\textbf{(vi) Uncertainties propagate downstream.} A pixel mask is not
+the final product: area estimates feed intensity classes, intensity and
+exposure feed regional assessment, and the assessment feeds rescue
+decisions. Recognition uncertainty therefore has to be carried forward
+rather than reported once and discarded.
+
+\subsection{Overall Approach and Contributions}
+The five problems form a chain from recognition to decision support. Our
+study is organized accordingly.
+
+\textbf{Recognition backbone (Problem 1).} We build a four-rung
+diagnostic ladder rather than a single black-box model:
+B0a, a SAR-only Otsu threshold; B0b, the same SAR threshold combined
+with a pre-disaster NDWI water-exclusion rule; B1, a random forest using
+spectral bands, SAR backscatter, spectral indices, and local texture; and
+B2, a lightweight five-channel U-Net trained with a class-weighted
+binary cross-entropy plus Dice loss and deployed as a three-seed
+probability ensemble. The ladder isolates the marginal value of physical
+priors, hand-crafted features, and deep representation learning under an
+identical, leakage-controlled evaluation protocol.
+
+\textbf{Diagnostic evaluation (Problem 1).} We adopt a pre-registered
+metric suite that separates pixel overlap, area accuracy, conditional
+relative error, zero-inundation false alarms, quantity/allocation
+disagreement, boundary accuracy, and probability calibration. Model
+differences are reported with spatially blocked bootstrap confidence
+intervals. Errors are decomposed by inundation-intensity bin and by a
+pre-disaster land-cover proxy, which directly addresses the contest's
+requirement to explain how FP and FN affect the area estimate.
+
+\textbf{Downstream chain (Problems 2--5).} Guided by the Q1 error
+diagnosis, Problem~2 develops targeted multi-source fusion and a
+four-level intensity classification with explicit threshold sensitivity
+and uncertainty propagation. Problem~3 transfers the frozen model to the
+Hengzhou flood event and accounts separately for pre-existing and newly
+inundated water, reporting area estimates with uncertainty rather than
+fabricated pixel accuracy. Problem~4 combines inundation indicators with
+publicly available population and infrastructure exposure to construct a
+regional assessment model with weight sensitivity. Problem~5 embeds the
+assessment outputs in a rescue optimization model and translates the
+results into an actionable recommendation letter with stated
+implementation conditions.
+
+The intended contributions of the paper are threefold: (i) a
+leakage-controlled, multi-metric benchmark protocol for newly inundated
+area recognition that treats area error, spatial overlap, and boundary
+accuracy as separate objects of evaluation; (ii) a diagnostic baseline
+ladder that quantifies where and why performance improves, rather than
+reporting a single headline score; and (iii) an end-to-end chain that
+carries recognition uncertainty into intensity grading, regional
+assessment, and rescue resource allocation.
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../figures/fig_roadmap.pdf}
+  \caption{Overall modeling roadmap from flood-image recognition to
+  rescue decision support.}
+  \label{fig:roadmap}
+\end{figure}

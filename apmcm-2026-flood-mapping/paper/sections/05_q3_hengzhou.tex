@@ -1,0 +1,144 @@
+% =====================================================================
+% 05_q3_hengzhou.tex --- Problem 3: Hengzhou application
+% All numbers trace to results/A/q3_area_stats.csv,
+% q3_threshold_sensitivity.csv, and q3_manifest.json.
+% =====================================================================
+
+\section{Problem 3: Newly Inundated Areas in Hengzhou City}
+\label{sec:q3}
+
+\subsection{Study Area and Data}
+\label{sec:q3_data}
+
+The study area is the administrative territory of Hengzhou City, Nanning,
+Guangxi, delimited by the OpenStreetMap administrative boundary
+(ODbL~1.0). Projected onto the UTM 49N plane (EPSG:32649) the boundary
+encloses \(3{,}452.8~\mathrm{km}^2\), which we adopt as the assessment
+denominator; the rasterized boundary agrees to within
+\(0.01~\mathrm{km}^2\). The flood process occurred around July~6, 2026;
+the representative imagery we selected under the approved data plan is
+Sentinel-2 L2A acquired on 2026-07-13 (tiles 49QCF, 49QCE, 49QBF; scene
+cloud cover 24.1\%, 42.6\%, and 11.0\%) and Sentinel-1 RTC (IW, VV)
+acquired on 2026-07-16 (two adjacent scenes). Both are freely available
+through the Copernicus/ASF data streams via the Microsoft Planetary
+Computer STAC API; acquisition times, tile identifiers, licenses, and
+SHA-256 checksums of every downloaded file are registered in the
+reproducibility manifest. Per the approved plan, the 2026-07-12 pass and
+tile 49QBE are excluded, and no DEM is used.
+
+All layers are mosaicked onto a common \(10~\mathrm{m}\) grid of
+\(9{,}100\times7{,}700\) pixels. Cloud and invalid pixels are masked with
+the Sentinel-2 scene-classification layer (classes 0, 1, 3, 8, 9, 10,
+11), leaving \(2{,}438.6~\mathrm{km}^2\) (70.6\%) of the city area with
+valid five-channel observations.
+
+\subsection{Inference Pipeline}
+\label{sec:q3_method}
+
+The frozen A3 model is applied without any retraining or
+re-tuning (Figure~\ref{fig:flow_q3}). Optical channels enter at the
+\(0\)--\(255\) DN scale (L2A surface reflectance \(\times 255/10{,}000\)).
+Because the training SAR channel is an 8-bit GF-3 HH product, the
+Sentinel-1 VV backscatter is harmonized by
+\(\mathrm{d}B = 10\log_{10}\sigma^0_{VV}\), clipped to
+\([-25,0]~\mathrm{dB}\) and stretched linearly to \(0\)--\(255\); this
+cross-sensor mapping is a registered assumption. The five channels are
+standardized with the A3 training statistics, and the ensemble mean of
+the three seeds is thresholded at \(\tau = 0.31\). Windows of
+\(256\times256\) with stride \(192\) are only evaluated when at least
+30\% of their pixels are valid; invalid pixels inside a window are
+filled with the window's valid mean, and predictions are averaged over
+overlapping windows. Pre-existing water is delineated independently by
+a positive NDWI, \(\mathrm{NDWI}=(G-NIR)/(G+NIR)>0\), on the July~13
+scene.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{../figures/fig_flow_q3.pdf}
+  \caption{Processing pipeline for the Hengzhou case study: mosaicking
+  and masking, five-channel construction and harmonization,
+  three-seed sliding-window inference, thresholding, and area
+  statistics.}
+  \label{fig:flow_q3}
+\end{figure}
+
+\subsection{Results}
+\label{sec:q3_results}
+
+The ensemble identifies \(12.05~\mathrm{km}^2\) of newly inundated area
+(Table~\ref{tab:q3}), corresponding to \(0.349\%\) of the study area,
+in addition to \(120.3~\mathrm{km}^2\) of pre-existing water. The
+three individual seeds produce \(11.97\), \(14.47\), and
+\(7.22~\mathrm{km}^2\), which we report as the model-based interval.
+The threshold sweep in Figure~\ref{fig:q3_threshold} shows a
+near-linear, monotone response from \(16.39~\mathrm{km}^2\) at
+\(\tau=0.20\) to \(7.81~\mathrm{km}^2\) at \(\tau=0.50\), bracketing the
+operating point on the recall-favoring side.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Hengzhou inundation statistics (2026-07-13 S2 +
+  2026-07-16 S1 RTC; 10 m grid; denominator \(3{,}452.8~\mathrm{km}^2\)).}
+  \label{tab:q3}
+  \begin{tabular}{lr}
+    \toprule
+    Quantity & Value \\
+    \midrule
+    Study area & \(3{,}452.8~\mathrm{km}^2\) \\
+    Valid five-channel observation & \(2{,}438.6~\mathrm{km}^2\) (70.6\%) \\
+    Pre-existing water (NDWI \(>0\)) & \(120.3~\mathrm{km}^2\) \\
+    \textbf{Newly inundated area} (\(\tau=0.31\)) & \(\mathbf{12.05~\mathrm{km}^2}\) \\
+    Seed interval (3 seeds) & \([7.22,\ 14.47]~\mathrm{km}^2\) \\
+    Share of study area & \(0.349\%\) \\
+    Threshold range (\(\tau\in[0.20,0.50]\)) & \(7.81\)--\(16.39~\mathrm{km}^2\) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.48\textwidth]{../figures/q3_threshold_sensitivity.pdf}
+  \caption{Newly inundated area versus decision threshold in Hengzhou.}
+  \label{fig:q3_threshold}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../figures/q3_overview.pdf}
+  \caption{Hengzhou case study: (a) Sentinel-2 RGB (2026-07-13, tile
+  49QCF); (b) Sentinel-1 VV backscatter in dB (2026-07-16); (c) A3
+  three-seed ensemble probability; (d) classification into newly
+  inundated area (red), pre-existing water (blue), and non-water or
+  unobserved areas (grey).}
+  \label{fig:q3_overview}
+\end{figure}
+
+Spatially, the detection is coherent: 99.6\% of the model's positive
+pixels fall inside the Sentinel-1 dark-water mask
+(\(VV<-15~\mathrm{dB}\), \(205.7~\mathrm{km}^2\)), i.e.\ the ensemble
+does not fire on bright land. Newly inundated patches cluster along the
+Yujiang river corridor and around reservoirs in the central and
+southwestern parts of the city (Figure~\ref{fig:q3_overview}), which is
+consistent with the recession-phase situation described next.
+
+\subsection{Interpretation and Limitations}
+\label{sec:q3_limits}
+
+\begin{enumerate}
+  \item \textbf{Recession-phase timing.} Both scenes post-date the July~6
+  flood peak by 7--10 days (the approved acquisition plan contains no
+  pre-event optical scene). The reported area therefore represents the
+  residual change between July~13 and July~16, not peak inundation; the
+  model's optical channels additionally see flood-period water in the
+  BGRN bands, a distribution shift relative to the pre-disaster optical
+  imagery used in training. The number is an operational estimate for
+  the observed window, not a historical peak-area claim.
+  \item \textbf{No pixel-level ground truth.} No accuracy statement is
+  made; areas are model-based estimates with the intervals above.
+  \item \textbf{Unobserved area.} 29.4\% of the study area has no valid
+  five-channel observation (clouds and the excluded tile); no
+  interpolation is performed across those gaps.
+  \item \textbf{Cross-sensor SAR harmonization.} The dB stretch is an
+  assumption; the spatial agreement with the independent SAR dark-water
+  mask (99.6\%) is the main empirical support for its adequacy.
+\end{enumerate}

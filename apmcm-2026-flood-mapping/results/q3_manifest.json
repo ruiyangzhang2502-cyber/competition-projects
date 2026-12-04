@@ -1,0 +1,152 @@
+{
+  "task": "A-Q3-03",
+  "metrics_version": "q3_v0.1",
+  "split_sha256": "b2177d13c6bd7732515bd3b7fdc6ae26ea8f790aafd6a8f7c9fd58b2b3255122",
+  "model": {
+    "model_id": "q2_a3_5ch",
+    "seeds": [
+      2026,
+      2027,
+      2028
+    ],
+    "threshold": 0.31,
+    "architecture": "SmallUNet(5ch) matching Q1/Q2 training code",
+    "channels": [
+      "B",
+      "G",
+      "R",
+      "NIR",
+      "SAR"
+    ],
+    "norm_mean": [
+      55.685142517089844,
+      65.3488998413086,
+      71.70772552490234,
+      116.26374816894531,
+      110.3499755859375
+    ],
+    "norm_std": [
+      24.368284225463867,
+      28.540342330932617,
+      35.16050338745117,
+      49.21714401245117,
+      73.55014038085938
+    ]
+  },
+  "inputs": {
+    "s2": {
+      "49QCF": {
+        "path": "data/raw/s2_20260713\\49QCF_20260713T031521.tif",
+        "sha256": "fa2eaa082a477ba83cbe791daf8eeaffd22f3c5035c903fd4b9d09e65facde1f",
+        "valid_px": 43773600
+      },
+      "49QCE": {
+        "path": "data/raw/s2_20260713\\49QCE_20260713T031521.tif",
+        "sha256": "ea4a7c84d9ad2a9536d34b0e1759b773c4778931a76400ee3ee47c1befb02602",
+        "valid_px": 9162200
+      },
+      "49QBF": {
+        "path": "data/raw/s2_20260713\\49QBF_20260713T031521.tif",
+        "sha256": "806ba0696ed850774e929ed730719c85aff102d2003b36f50147317ccff68ed7",
+        "valid_px": 28546128
+      }
+    },
+    "s1": {
+      "data/raw/s1_20260716/S1D_IW_GRDH_1SDV_20260716T104923_20260716T104948_003698_0069DD.tif": {
+        "sha256": "2d6f5d8ff43924418941459c8d83ee0056e3e692afbd8299f38701e5ce0498f6",
+        "valid_px": 55735167,
+        "filled_px": 55735167
+      },
+      "data/raw/s1_20260716/S1D_IW_GRDH_1SDV_20260716T104948_20260716T105013_003698_0069DD.tif": {
+        "sha256": "4de61fa0bdc0214f24351520283ebc1834ab2090a284b8bf0761b9a3bfd67258",
+        "valid_px": 14334786,
+        "filled_px": 14334786
+      }
+    },
+    "s2_date": "2026-07-13",
+    "s1_date": "2026-07-16",
+    "boundary": "data/raw/osm/hengzhou_boundary_nominatim.geojson",
+    "boundary_area_km2_epsg32649": 3452.8116
+  },
+  "grid": {
+    "crs": "EPSG:32649",
+    "res_m": 10.0,
+    "width": 9100,
+    "height": 7700,
+    "transform": [
+      10.0,
+      0.0,
+      270000.0,
+      0.0,
+      -10.0,
+      2562000.0
+    ]
+  },
+  "outputs": {
+    "inundation_map": {
+      "path": "data/processed/A/q3/q3_inundation_map.tif",
+      "sha256": "952d477ff582bb51987043694f162c6bf9d7ac0e40486709417b2bc091118c96"
+    },
+    "prob_map": {
+      "path": "data/processed/A/q3/q3_prob_map.tif",
+      "sha256": "094d9abeee16c9d3cf10bb846d2e5bc7ce8e05784dd369c65cc12ec29495c014"
+    }
+  },
+  "areas_km2": {
+    "study_area": 3452.8116,
+    "valid_5ch_observation": 2438.5727,
+    "pre_existing_water_ndwi": 120.3327,
+    "total_ndwi_water_20260713": 121.4548,
+    "new_increase_ensemble": 12.0457,
+    "new_increase_per_seed": [
+      11.9716,
+      14.4716,
+      7.2221
+    ]
+  },
+  "ratio_new_increase": 0.003489,
+  "threshold_sensitivity": [
+    {
+      "threshold": 0.2,
+      "new_increase_km2": 16.3945,
+      "ratio": 0.004748
+    },
+    {
+      "threshold": 0.25,
+      "new_increase_km2": 13.9446,
+      "ratio": 0.004039
+    },
+    {
+      "threshold": 0.31,
+      "new_increase_km2": 12.0457,
+      "ratio": 0.003489
+    },
+    {
+      "threshold": 0.35,
+      "new_increase_km2": 10.9693,
+      "ratio": 0.003177
+    },
+    {
+      "threshold": 0.4,
+      "new_increase_km2": 9.8523,
+      "ratio": 0.002853
+    },
+    {
+      "threshold": 0.5,
+      "new_increase_km2": 7.8066,
+      "ratio": 0.002261
+    }
+  ],
+  "ndwi_threshold": 0.0,
+  "sar_harmonization": {
+    "source": "S1 RTC VV linear",
+    "transform": "dB=10log10(vv), clip[-25,0], scale to 0-255"
+  },
+  "cloud_mask": "SCL in {0,1,3,8,9,10,11}",
+  "contains_test": false,
+  "notes": [
+    "No pixel-level ground truth exists for Hengzhou; areas are model-based estimates, not accuracy claims.",
+    "49QBE excluded per G2-A; 07-12 excluded per G2-A."
+  ],
+  "created": "2026-11-29T21:55:00Z"
+}

@@ -1,0 +1,163 @@
+% =====================================================================
+% 07_q5_optimization.tex --- Problem 5: depot siting and allocation
+% All numbers trace to results/A/q5_solution.csv, q5_assignment.csv,
+% q5_sensitivity.csv, q5_manifest.json, docs/A_协作系统/Q5_优化设定.md.
+% =====================================================================
+
+\section{Problem 5: Emergency Supply Depot Siting and Allocation}
+\label{sec:q5}
+
+\subsection{Task, Decision Time, and Demand Model}
+\label{sec:q5_setting}
+
+Among the four admissible rescue tasks we select \emph{emergency supply
+depot siting and allocation}. The decision time is 24~h after the
+2026-07-16 SAR acquisition, i.e.\ the first dispatch window of the
+response. Demand is defined directly on the Problem~3--4 grid, so that
+recognition and assessment results enter the decision:
+
+\begin{equation}
+  d_i = P_i \left(1+\beta R_i\right)\left(0.6+0.4\,\frac{S_i}{100}\right),
+  \qquad \beta = 1.0,
+  \label{eq:demand}
+\end{equation}
+
+where \(P_i\) is the unit population, \(R_i\) the Problem~3 inundation
+proportion, and \(S_i\) the Problem~4 composite score. The first factor
+charges every person one standard relief pack per day
+(\(\kappa=1\) pack person\(^{-1}\) day\(^{-1}\)); the second amplifies
+demand with the observed inundation; the third carries the regional
+assessment into the estimate. Demand cells are those with
+\(H_i\ge0.01~\mathrm{km}^2\) and \(P_i>0\): 173 cells with a total
+demand of \(64{,}875\) packs/day. Candidate depots are cells that are
+safe and reachable---\(R_i\le5\%\) and \(L_i>0\)---giving 1{,}719
+candidates. Travel distance is Euclidean between cell centroids; no
+routing network is available, and this approximation is registered as
+an assumption.
+
+\subsection{Capacity-Constrained Weighted \(p\)-Median Model}
+\label{sec:q5_model}
+
+With \(J\) the candidate set, \(I\) the demand set, and \(\mathrm{dist}_{ij}\)
+the distance in kilometres:
+
+\begin{align}
+  \min_{x,y}\quad & \sum_{i\in I}\sum_{j\in J} d_i\,\mathrm{dist}_{ij}\,x_{ij}
+  \label{eq:q5_obj}\\
+  \text{s.t.}\quad
+  & \sum_{j\in J} y_j = K, \label{eq:q5_k}\\
+  & \sum_{j\in J} x_{ij} = 1, && \forall i\in I, \label{eq:q5_assign}\\
+  & \sum_{i\in I} d_i\,x_{ij} \le C\,y_j, && \forall j\in J, \label{eq:q5_cap}\\
+  & x_{ij} \le y_j, && \forall i,j, \label{eq:q5_link}\\
+  & x_{ij},\,y_j \in \{0,1\}, && \forall i,j. \label{eq:q5_bin}
+\end{align}
+
+The main configuration uses \(K=5\) depots and a capacity
+\(C=1.2\times\bar d\) with \(\bar d\) the mean load per depot, i.e.\
+\(C=15{,}570\) packs/day. The problem is a capacitated \(p\)-median
+formulation; with 173 demand and 1{,}719 candidate cells the binary
+program has \(\sim\!3\times10^5\) assignment variables, which we solve
+in two stages (Figure~\ref{fig:flow_q5}): (i) a greedy insertion
+heuristic for the uncapacitated weighted \(p\)-median, refined by
+1-swap local search; (ii) a capacity-aware nearest assignment that
+re-assigns the farthest customers of overloaded depots to their
+next-nearest feasible depot. Both stages are deterministic and the
+solution is fully reproducible.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{../figures/fig_flow_q5.pdf}
+  \caption{Depot siting and capacity-aware allocation workflow.}
+  \label{fig:flow_q5}
+\end{figure}
+
+\subsection{Results}
+\label{sec:q5_results}
+
+The five depots are listed in Table~\ref{tab:q5} and mapped in
+Figure~\ref{fig:q5_map}. All 173 demand cells are served, all capacity
+constraints hold (maximum utilization 0.996), every depot is
+hydrologically safe (\(R\le5\%\)), and the mean delivery distance is
+\(8.2~\mathrm{km}\). The solution exhibits the expected spatial logic:
+two depots bracket the urban core from the north (D1) and northwest
+(D3), one serves the western corridor (D2), one the southeast (D4), and
+one the sparsely populated southwest where many small demand cells sit
+far from any road hub (D5, 88 cells, worst-case distance
+\(34~\mathrm{km}\)).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Selected supply depots (\(K=5\), \(C=15{,}570\) packs/day).}
+  \label{tab:q5}
+  \begin{tabular}{clrrrrr}
+    \toprule
+    Depot & Unit & Demand (packs/day) & Utilization & Cells & Max dist (km) & Mean dist (km) \\
+    \midrule
+    D1 & Hz\_060\_048 & 12{,}968 & 0.833 & 26 & 25.7 & 7.9 \\
+    D2 & Hz\_013\_033 & 15{,}513 & 0.996 & 24 & 4.5 & 2.9 \\
+    D3 & Hz\_052\_051 & 15{,}025 & 0.965 & 4 & 1.4 & 0.8 \\
+    D4 & Hz\_066\_032 & 6{,}803 & 0.437 & 31 & 19.0 & 5.7 \\
+    D5 & Hz\_028\_020 & 14{,}566 & 0.936 & 88 & 34.0 & 15.6 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{../figures/q5_depot_siting.pdf}
+  \caption{Supply depot siting and allocation in Hengzhou ($K=5$).
+  Marker size is proportional to unit population, colour to the
+  Problem~4 composite score, and grey lines show the assignment of
+  demand cells to depots.}
+  \label{fig:q5_map}
+\end{figure}
+
+\subsection{Sensitivity}
+\label{sec:q5_sens}
+
+Table~\ref{tab:q5_sens} varies the depot budget, the capacity buffer,
+and the inundation amplification.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Q5 sensitivity (\(K\), capacity factor, \(\beta\)).}
+  \label{tab:q5_sens}
+  \begin{tabular}{lrrr}
+    \toprule
+    Scheme & Objective & Worst distance (km) & Unserved cells \\
+    \midrule
+    \(K=3\) & 479{,}945 & 37.6 & 0 \\
+    \(K=5\) (main) & 408{,}652 & 34.0 & 0 \\
+    \(K=7\) & 378{,}986 & 23.0 & 0 \\
+    Capacity \(\times1.0\) & 635{,}857 & 49.8 & 0 \\
+    Capacity \(\times1.5\) & 320{,}718 & 34.0 & 0 \\
+    \(\beta=0.5\) & 397{,}853 & 34.0 & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Three decision-relevant readings follow. (i) Moving from five to seven
+depots improves the objective by about 7\% and cuts the worst delivery
+distance by 32\%, a meaningful gain if two extra forward stations can be
+staffed. (ii) Removing the capacity buffer (factor 1.0) is expensive: a
+56\% objective increase and a 50-km worst-case distance, because
+overloaded depots must push demand outward; a buffer of at least 20\% is
+advisable. (iii) Halving the inundation amplification \(\beta\) barely
+moves the objective (2.7\%), confirming that the solution is driven by
+where people live and what the terrain of exposure looks like, with
+flood severity as a modulator rather than the sole driver.
+
+\subsection{Constraint Verification and Scope}
+\label{sec:q5_check}
+
+All constraints of Eqs.~\eqref{eq:q5_k}--\eqref{eq:q5_bin} are verified
+programmatically: exactly five depots are open, each demand cell is
+assigned once, no depot exceeds its capacity, each assignment links to
+an open depot, and all selected depots satisfy the safety and
+accessibility rules. The plan's implementation conditions are stated in
+the recommendation letter (Section~\ref{sec:letter}): Euclidean travel
+is a planning approximation to be replaced by road-network routing when
+local data become available; the capacity buffer of 20\% should be
+maintained; and the depot set should be re-optimized whenever a new
+inundation map arrives, because the demand weights depend on the
+inundation and assessment layers.

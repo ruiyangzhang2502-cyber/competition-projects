@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="d1" name="Page-1">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="518" pageHeight="748" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="n_d1" value="S2 L2A 2026-07-13 (49QCF/49QCE/49QBF)<br>+ S1 RTC VV 2026-07-16 (2 scenes)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1a73e8;fontColor=#0b2a5b;fontSize=11;" vertex="1" parent="1"><mxGeometry x="79.2" y="18.0" width="360.0" height="51.8" as="geometry"/></mxCell>
+        <mxCell id="n_m1" value="Mosaic to EPSG:32649 · 10 m · 9100×7700 grid" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="79.2" y="93.6" width="360.0" height="44.6" as="geometry"/></mxCell>
+        <mxCell id="n_m2" value="Cloud/invalid mask (SCL ∈ {0,1,3,8,9,10,11})" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="79.2" y="162.0" width="360.0" height="44.6" as="geometry"/></mxCell>
+        <mxCell id="n_b1" value="NDWI = (G−NIR)/(G+NIR)<br>> 0 → existing water" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="327.6" y="234.0" width="158.4" height="61.2" as="geometry"/></mxCell>
+        <mxCell id="n_m3" value="5-channel stack<br>B,G,R,NIR + SAR dB[−25,0]→[0,255]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="79.2" y="234.0" width="187.2" height="68.4" as="geometry"/></mxCell>
+        <mxCell id="n_m4" value="Standardize with A3 train mean/std" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="79.2" y="320.4" width="187.2" height="44.6" as="geometry"/></mxCell>
+        <mxCell id="n_m5" value="Sliding-window inference 256×256,<br>stride 192 · 3 seeds → mean probability" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="79.2" y="385.2" width="187.2" height="68.4" as="geometry"/></mxCell>
+        <mxCell id="n_m6" value="Binary threshold τ = 0.31 → class map" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;fontColor=#3d2f00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="79.2" y="475.2" width="187.2" height="44.6" as="geometry"/></mxCell>
+        <mxCell id="n_m7" value="Area statistics: new area, share of<br>3452.8 km², seed CI, τ-sensitivity" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9ead3;strokeColor=#38761d;fontColor=#0f2a0b;fontSize=11;" vertex="1" parent="1"><mxGeometry x="79.2" y="543.6" width="417.6" height="68.4" as="geometry"/></mxCell>
+        <mxCell id="n_out" value="Q3 products: 12.05 km² new (0.35%),<br>existing water 120.3 km², valid obs 70.6%" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9ead3;strokeColor=#38761d;fontColor=#0f2a0b;fontSize=11;" vertex="1" parent="1"><mxGeometry x="79.2" y="637.2" width="417.6" height="61.2" as="geometry"/></mxCell>
+        <mxCell id="e_0" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_d1" target="n_m1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_1" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m1" target="n_m2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_2" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m2" target="n_m3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_3" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m2" target="n_b1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_4" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m3" target="n_m4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_5" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m4" target="n_m5"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_6" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m5" target="n_m6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_7" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m6" target="n_m7"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_8" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_b1" target="n_m7"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_9" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#555555;" edge="1" parent="1" source="n_m7" target="n_out"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

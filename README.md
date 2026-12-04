@@ -7,9 +7,8 @@ Self-contained case studies from mathematical-modeling and physics competitions.
 | Folder | Problem | Methods |
 |---|---|---|
 | [cumcm-2026-herb-drying](cumcm-2026-herb-drying/) | CUMCM 2026 A: coupled heat and moisture drying of a cylindrical herb | 1-D radial diffusion, calibration, schedule optimisation, Kirchhoff-PINN |
+| [apmcm-2026-flood-mapping](apmcm-2026-flood-mapping/) | APMCM 2026 A: SAR/optical flood mapping and emergency-response optimisation | block-split benchmark, U-Net ensemble, five-channel fusion, depot siting |
 | [upc-2026-rocket-recovery](upc-2026-rocket-recovery/) | UPC 2026 A: powered descent of a reusable first stage | 3-DOF trajectory, atmosphere/drag model, burn optimisation, Monte Carlo |
-
-A third case (APMCM 2026 flood mapping with SAR/optical remote sensing) will be added after contest results are released.
 
 ## Conventions
 

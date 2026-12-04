@@ -1,0 +1,321 @@
+% =====================================================================
+% 02_data_methods.tex --- Data and Methodology (Q1 final-candidate)
+% APMCM 2026 Problem A
+%
+% Status: Q1 final-candidate; A-PAPER-01-QA passed 2026-11-30.
+% Scope: data description, leakage-controlled split, evaluation
+% protocol, and the complete Problem-1 baseline ladder. Problem 2--5
+% method subsections are intentionally left as structural extensions.
+% - No test-set results are used.
+% - All numbers quoted here are protocol constants from the frozen Q1
+%   validation experiment (metrics version q1_v1.0).
+% =====================================================================
+
+\section{Data and Methodology}
+\label{sec:data_methods}
+
+\subsection{Study Data and Preprocessing}
+Attachment~1 contains \(1{,}000\) spatially co-registered triplets with
+indices \(1001\)--\(2000\). Each triplet consists of a pre-disaster
+four-band optical image, a post-disaster GF-3 HH SAR image, and a binary
+label mask of newly inundated area. All images are \(256\times256\) and
+8-bit. The four optical bands are interpreted as blue (B), green (G),
+red (R), and near-infrared (NIR). Although the fourth band is stored
+with an unassociated-alpha tag, its values are continuous over
+\(10\)--\(255\); it is therefore treated as NIR and is not discarded.
+The SAR image is a single HH-polarization backscatter channel. The
+label value \(1\) denotes newly inundated area, and \(0\) denotes
+non-newly-inundated area, which may include dry land as well as
+pre-existing water bodies. Across the full dataset, positive pixels
+account for \(12{,}447{,}010/65{,}536{,}000=18.99\%\), so the learning
+task is strongly class-imbalanced.
+
+The imagery is georeferenced in EPSG:4326 with a pixel size of
+\(8.333\times10^{-5}\) degrees. At the central latitude of approximately
+\(28.8^{\circ}\), one pixel corresponds to about \(8.14\ \mathrm{m}\)
+(east--west) by \(9.28\ \mathrm{m}\) (north--south), i.e.\ about
+\(75.5\ \mathrm{m}^2\); one \(256\times256\) tile covers about
+\(4.95\ \mathrm{km}^2\). Area results are reported primarily in pixels
+and proportions, with the square-kilometre values being a local
+approximation at the central latitude.
+
+The optical bands are used both directly and through two normalized
+indices,
+\begin{equation}
+\mathrm{NDVI}=\frac{\mathrm{NIR}-R}{\mathrm{NIR}+R+\epsilon},
+\qquad
+\mathrm{NDWI}=\frac{G-\mathrm{NIR}}{G+\mathrm{NIR}+\epsilon},
+\label{eq:indices}
+\end{equation}
+where \(\epsilon=10^{-9}\) prevents division by zero. NDVI provides a
+vegetation prior, and NDWI provides a static open-water prior that is
+used to suppress pre-existing water in the threshold baselines.
+
+\subsection{Leakage-Controlled Splitting}
+No official split is provided, so the first modelling decision is the
+construction of a split that does not leak spatial context across
+subsets. We partition the scenes at the block level, stratifying by
+inundation ratio, with a target ratio of approximately
+\(70/15/15\) and a fixed random seed of \(2026\). The resulting
+train/validation/test/buffer counts are \(608/165/143/84\) tiles, or
+\(52/13/12/10\) spatial blocks. The three pairwise minimum distances
+among the train, validation, and test subsets are \(10.409\),
+\(6.214\), and \(291.266\ \mathrm{km}\); in particular, train and
+validation are separated by at least \(10.409\ \mathrm{km}\). The
+84 buffer tiles are excluded from fitting and from all reported
+evaluation to reduce edge effects between neighbouring subsets. The
+excluded buffer is not neutral with respect to event severity: it
+removes about \(19.06\%\) of the high-inundation samples in the full
+library, so the retained training set is depleted in large-flood
+examples. This is recorded as a limitation rather than corrected by
+resampling.
+
+Within the training set, five block-disjoint folds are used for
+out-of-fold (OOF) model selection. Because the minimum inter-fold
+distance is only about \(2.07\ \mathrm{km}\), these OOF folds are not
+treated as evidence of leakage-free generalization; they are used only
+to select thresholds, hyperparameters, and model variants. The
+validation split is used exclusively for final acceptance of the frozen
+Q1 models. The test subset (143 tiles in 12 blocks) remains sealed and
+is reserved for a single evaluation after the Q1/Q2 models are frozen;
+no test label is used anywhere in this paper's Q1 results.
+
+The split is guarded by a fixed hash anchor and a locked list of test
+identifiers. Every training or evaluation entry checks the split hash,
+the block structure, and the absence of test identifiers before
+execution, and records the invoked split to an audit log. Thresholds,
+early stopping (where applicable), probability calibration, and model
+selection are all restricted to the training data and its OOF folds.
+
+\subsection{Evaluation Protocol}
+\label{sec:evaluation_protocol}
+\paragraph{Pixel and overlap metrics.}
+For each tile we count true positives (TP), false positives (FP), false
+negatives (FN), and true negatives (TN), and aggregate by summing counts
+before computing micro-averaged metrics:
+\begin{equation}
+\begin{aligned}
+\mathrm{Precision}&=\frac{TP}{TP+FP}, &
+\mathrm{Recall}&=\frac{TP}{TP+FN},\\
+\mathrm{F1}&=\frac{2TP}{2TP+FP+FN}, &
+\mathrm{IoU}&=\frac{TP}{TP+FP+FN}.
+\end{aligned}
+\label{eq:pixel_metrics}
+\end{equation}
+The Matthews correlation coefficient (MCC) is reported as a
+threshold-independent balance measure. Macro IoU is the mean of per-tile
+IoU over tiles with a defined overlap; tiles with empty ground truth are
+excluded from this mean and are handled by the zero-ground-truth rule
+below.
+
+\paragraph{Area metrics.}
+For tile \(i\), let \(A_i^{\mathrm{true}}\) and
+\(A_i^{\mathrm{pred}}\) be the numbers of newly inundated ground-truth
+and predicted pixels. The signed area error and the per-tile relative
+area error are
+\begin{equation}
+dA_i=A_i^{\mathrm{pred}}-A_i^{\mathrm{true}},
+\qquad
+\mathrm{RAE}_i=\frac{|dA_i|}{A_i^{\mathrm{true}}}.
+\label{eq:da_rae}
+\end{equation}
+Because \(\mathrm{RAE}_i\) is unstable when \(A_i^{\mathrm{true}}\) is
+small, the conditional median uses only tiles with
+\(A_i^{\mathrm{true}}\ge655.36\) pixels (i.e.\ at least \(1\%\) of a
+tile). The aggregate area metrics are
+\begin{equation}
+\mathrm{WAPE}=\frac{\sum_i|dA_i|}{\sum_i A_i^{\mathrm{true}}},\quad
+\mathrm{Global\ RAE}=\frac{\left|\sum_i dA_i\right|}{\sum_i A_i^{\mathrm{true}}},\quad
+\mathrm{Global\ SRE}=\frac{\sum_i dA_i}{\sum_i A_i^{\mathrm{true}}}.
+\label{eq:area_aggregate}
+\end{equation}
+WAPE measures total absolute area error, Global RAE measures net area
+error without sign, and Global SRE retains the sign: positive values
+indicate net overestimation and negative values indicate net
+underestimation. For tiles with \(A_i^{\mathrm{true}}=0\), IoU and RAE
+are undefined; we instead report the mean predicted area on this
+subset (the zero-ground-truth false-positive area). An unqualified mean
+of per-tile RAE over all tiles is never used.
+
+\paragraph{Quantity and allocation disagreement.}
+Spatial disagreement is decomposed using the foreground-union
+normalization
+\begin{equation}
+\mathrm{QD}=\frac{|FP-FN|}{TP+FP+FN},\qquad
+\mathrm{AD}=\frac{2\min(FP,FN)}{TP+FP+FN},
+\label{eq:qd_ad}
+\end{equation}
+which satisfies \(\mathrm{QD}+\mathrm{AD}=1-\mathrm{IoU}\) by
+construction. QD attributes error to a mismatch in the total amount of
+inundated area, whereas AD attributes error to displacement of the same
+amount.
+
+\paragraph{Boundary accuracy and probability calibration.}
+Boundary IoU compares the boundary bands (width \(2\) pixels) of the
+prediction and the label, and the normalized surface distance (NSD)
+uses a tolerance of \(2\) pixels; undefined cases (empty truth or empty
+prediction) are excluded and the valid count is reported. For
+probabilistic outputs we report the Brier score and expected calibration
+error (ACE) with \(K=15\) equal-width probability bins:
+\begin{equation}
+\mathrm{Brier}=\frac{1}{N_p}\sum_{j=1}^{N_p}(p_j-y_j)^2,
+\qquad
+\mathrm{ACE}=\frac{1}{K}\sum_{k=1}^{K}\left|\mathrm{acc}_k-\mathrm{conf}_k\right|,
+\label{eq:brier_ace}
+\end{equation}
+where \(p_j\) is the predicted probability of pixel \(j\), \(y_j\) its
+label, and \(\mathrm{acc}_k\), \(\mathrm{conf}_k\) are the empirical
+accuracy and mean confidence in bin \(k\).
+
+\paragraph{Uncertainty and model comparison.}
+Differences between models are evaluated with paired, spatially blocked
+bootstrap resampling. The primary unit is the \(10\ \mathrm{km}\)
+block; \(2{,}000\) resamples produce percentile \(95\%\) confidence
+intervals. Because the validation split contains only 13 blocks,
+two sensitivity scales are reported alongside: 42 sub-blocks at
+\(5\ \mathrm{km}\) and 165 individual tiles. The original point
+estimate is always reported separately from the bootstrap mean, and
+pixel-level bootstrap or McNemar tests are not used as primary
+evidence. If p-values are reported, they are corrected by the
+Holm--Bonferroni procedure.
+
+The minimum meaningful effect (MME) used for Q1 acceptance is
+\(\Delta\mathrm{IoU}\ge0.005\) or a relative improvement of Global RAE
+of at least \(1\%\). Both conditions are evaluated, and neither is used
+to hide a deterioration in the other.
+
+\subsection{Problem-1 Baseline Ladder}
+\label{sec:q1_models}
+
+\subsubsection{B0a: SAR-only Otsu threshold}
+B0a is the lowest-cost physical baseline. The Otsu threshold is computed
+on SAR pixels sampled from the training split with a stride of four and
+then fixed:
+\begin{equation}
+\tau^{*}=\arg\max_{\tau}\ \omega_0(\tau)\omega_1(\tau)
+\left[\mu_0(\tau)-\mu_1(\tau)\right]^2,
+\label{eq:otsu}
+\end{equation}
+where \(\omega_0,\omega_1\) and \(\mu_0,\mu_1\) are the class
+probabilities and means at threshold \(\tau\). The selected threshold is
+\(\tau^{*}=132\). A pixel is predicted as newly inundated when its SAR
+value is below this threshold. B0a deliberately ignores the pre-disaster
+image and therefore exposes the confusion between new flooding and
+pre-existing dark water.
+
+\subsubsection{B0b: SAR threshold with pre-disaster water exclusion}
+B0b adds a static water prior to B0a. With the NDWI defined in
+Eq.~\eqref{eq:indices}, the prediction is
+\begin{equation}
+\hat{Y}=\mathbf{1}\left[\mathrm{SAR}<\tau^{*}\right]\cdot
+\mathbf{1}\left[\mathrm{NDWI}\le0\right],
+\label{eq:b0b}
+\end{equation}
+so that SAR-dark pixels that behave as open water in the pre-disaster
+optical image are removed. This rule is physically transparent and
+provides a direct test of how much of the Q1 error is attributable to
+existing water bodies.
+
+\subsubsection{B1: Random forest with spectral, SAR, and texture features}
+B1 uses a random forest with 13 features per pixel: the four optical
+bands (B, G, R, NIR), the SAR backscatter, NDVI, NDWI, the \(3\times3\)
+and \(7\times7\) local means and standard deviations of SAR, and the
+\(3\times3\) local mean and standard deviation of NIR. The model uses
+200 trees, \(\sqrt{p}\) features per split, and balanced subsample class
+weights. Three hyperparameter configurations were compared by 5-fold block OOF
+sampling IoU: (maximum depth 18, minimum leaf size 3), (22, 3), and
+(22, 1), where the pair denotes (maximum depth, minimum samples per
+leaf). The selected configuration is maximum depth 22 with minimum leaf
+size 3. The decision threshold was then swept on the OOF sampled
+probabilities (one out of every four pixels) and fixed at \(0.49\),
+where the sampled OOF IoU reaches \(0.7499\). The forest is refitted on
+the full training split and applied to all validation pixels; the
+validation labels play no role in feature choice, tuning, or threshold
+selection.
+
+\subsubsection{B2: Lightweight U-Net and three-seed ensemble}
+B2 is a compact five-channel U-Net whose input channels are B, G, R,
+NIR, and SAR, each standardized by its training-set mean and standard
+deviation. The network is trained with the sum of a class-weighted
+binary cross-entropy with logits and a Dice loss,
+\begin{equation}
+\mathcal{L}=\mathrm{BCEWithLogits}(z,y;\,w_{+})
++\mathcal{L}_{\mathrm{Dice}}\!\left(\sigma(z),y\right),
+\label{eq:b2_loss}
+\end{equation}
+where \(z\) is the logit map, \(\sigma(\cdot)\) the sigmoid, and
+\(w_{+}\) the positive-class weight. Optimization uses AdamW with
+learning rate \(10^{-3}\), weight decay \(10^{-4}\), and batch size 8.
+The positive-class weight was selected on the fold-0 OOF split
+(10 epochs), giving \(w_{+}=2.0\). The probability threshold was then
+selected on the fold-0 OOF predictions (25 epochs), giving
+\(\tau=0.20\); the nearby value \(0.19\) is a near-tie on the
+threshold--IoU curve. Three final models with seeds \(2026\), \(2027\),
+and \(2028\) are trained for a fixed 25 epochs, without validation-set
+early stopping or model selection. The deployed B2 output is the
+arithmetic mean of the three predicted probability maps, thresholded at
+\(0.20\). All three seeds and the ensemble are reported so that seed
+sensitivity is visible rather than hidden by the ensemble.
+
+\subsection{Model Selection and Acceptance Rules}
+The following rules are applied identically to every method.
+(i) Hyperparameters, thresholds, class weights, and normalization
+statistics are estimated from the training split or its OOF folds only.
+(ii) The validation split is used once for acceptance, not for tuning;
+there is no retraining or re-thresholding after validation results are
+observed. (iii) The test subset is sealed and will be evaluated exactly
+once after the Q1/Q2 models are frozen. (iv) A model improvement is
+accepted only if it satisfies the pre-registered MME and is not
+accompanied by an unreported deterioration in the complementary metric
+family. (v) Every reported value is tagged with the metric version
+\(q1\_v1.0\); values from different metric versions are never mixed in
+one table.
+
+\subsection{Working Assumptions}
+\begin{itemize}
+  \item \textbf{[OBS] Label semantics.} The label denotes newly
+  inundated area. A zero pixel may be dry land or pre-existing water;
+  therefore a zero label does not mean ``no water'' and a pure SAR
+  threshold is expected to over-predict in tiles containing permanent
+  water.
+  \item \textbf{[OBS] Optical band semantics.} The fourth optical band
+  is continuous and is treated as NIR. The unassociated-alpha tag is a
+  storage artifact rather than a transparency channel.
+  \item \textbf{[ASM] Area conversion.} Pixel-count metrics are exact
+  for the given masks; square-kilometre values use the central-latitude
+  approximation of \(75.5\ \mathrm{m}^2\) per pixel. Conclusions about
+  relative model performance are drawn from pixel-based quantities and
+  do not depend on this approximation.
+  \item \textbf{[ASM] Block structure.} Tiles sharing a block are
+  spatially proximate and must not be split across training,
+  validation, and test. Block-level splitting, with an additional buffer,
+  is assumed to reduce spatial autocorrelation enough for validation to
+  serve as a credible acceptance set; the sealed test set remains the
+  final check.
+  \item \textbf{[ASM] Temporal comparability.} The pre-disaster optical
+  image provides a static land-surface prior. Changes unrelated to the
+  flood (seasonal vegetation growth, harvesting, or construction) are
+  assumed to be secondary within the event window and are partially
+  absorbed by the NDVI/NDWI indices; this assumption is examined through
+  the land-cover proxy analysis.
+\end{itemize}
+
+\subsection{Subsequent Problems: Structural Scope}
+The remaining problems are coupled to Q1 through the diagnosed error
+profile. Problem~2 will target the failure modes identified in Q1,
+develop a multi-source fusion model, and define a four-level inundation
+intensity classification from newly inundated area and its proportion;
+the threshold sensitivity and the propagation of recognition error into
+the classes will be quantified explicitly. Problem~3 will apply the
+frozen model to the Hengzhou flood event, separate pre-existing water
+from newly inundated water, and report area and uncertainty rather than
+pixel accuracy, because no pixel-level ground truth is available.
+Problem~4 will combine the Problem~3 inundation indicators with
+publicly available exposure data in explicitly defined assessment units,
+and will test the sensitivity of the ranking to indicator weights.
+Problem~5 will formulate one rescue optimization task, couple it to the
+Problem~3--4 outputs, and translate the solution into a recommendation
+letter with stated implementation conditions.
+
+% ---------------------------------------------------------------------
+
